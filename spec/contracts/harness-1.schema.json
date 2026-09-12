@@ -234,7 +234,10 @@
             "succeeded",
             "failed",
             "cancelled",
-            "indeterminate"
+            "indeterminate",
+            "cancelling",
+            "expired",
+            "incompatible"
           ]
         },
         "input": {
