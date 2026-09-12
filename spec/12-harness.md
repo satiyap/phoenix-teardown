@@ -456,3 +456,68 @@ flags checked on the object, not trusted from the constructor call. Any failure 
   before the spawn ([`16-knowledge.md`](16-knowledge.md) §Materialisation).
 - **Cost and OTel semantics are not here.** Both belong to other documents
   ([`18-cost.md`](18-cost.md) and [`19-telemetry.md`](19-telemetry.md), landed 2026-08-30).
+
+
+## 12. First Temporal workflow contracts (harness-1)
+
+The versioned schemas in [`contracts/harness-1.schema.json`](contracts/harness-1.schema.json)
+are the authority for the new `text-review/v1` workflow selected by phoenix#115 on
+2026-09-13. They do not change the southbound protobuf protocol version or migrate an
+existing run to another execution owner.
+
+| Record | Version |
+|---|---|
+| Run descriptor/projection | `harness-run/v1` |
+| Immutable step input/result references | `harness-step/v1` |
+| Bounded execution attempt | `harness-attempt/v1` |
+| Artifact metadata | `harness-artifact/v1` |
+| Artifact reference | `artifact-ref/v1` |
+| Exact-artifact review request/decision | `harness-decision/v1` |
+| Effect receipt | `harness-effect/v1` |
+| Server-owned scoped capability record | `harness-capability/v1` |
+| Budget reservation | `harness-budget/v1` |
+| Cited extraction | `cited-extraction/v1` |
+
+Every record and nested artifact reference carries tenant/run scope. Decode against the
+trusted operation's scope; never derive authority from the submitted scope. Unknown kinds,
+versions, fields, duplicate JSON keys and non-integer numeric spellings are refused.
+Integers stay within the existing JS-safe canonicalization range. Capability records describe
+server-owned grants; deserializing one is not proof of current authorization. Resolve their
+IDs from the store and revalidate identity, membership, scope, revision and expiry before
+using them. Model-produced findings cannot add capability, tenant or workflow-control fields.
+
+Artifact hashes are SHA-256 of exact stored bytes, without whitespace or Unicode
+normalization. Versioned metadata/request digests use the existing `effect_key` domain and
+`nfc+intjson/v1` profile with the complete kind/version/scope envelope included. Citation
+ranges are half-open UTF-8 byte offsets into the input with the declared hash; endpoints
+must lie on character boundaries. A citation binds source bytes, not the truth of a finding.
+
+The first fixture admits UTF-8 input through 1 MiB, at most three reasoning/tool rounds,
+at most three attempts per step and one review wait. Limits are explicit and positive where
+required; zero tool calls or billed bytes disables that operation instead of removing its
+ceiling. The fixture reserves one USD in nanos, caps each model output at 2,048 tokens,
+and allows at most 1 GiB of billed warehouse bytes. The schema's output-token configuration
+ceiling is 8,192; these are Phoenix limits, not a statement of a model's context capacity.
+Over-context input must fail explicitly instead of being silently truncated.
+
+A review submission must match the entire immutable artifact reference and a pending,
+unexpired request. Approver identity comes from the authenticated platform context. Apply
+that check with pending-state/artifact CAS in the decision transaction. Duplicate, stale,
+foreign and expired submissions do not authorize continuation. Pending, expired and
+superseded requests carry no fabricated human decision identity.
+
+Actual usage is nullable: unknown is not zero. A settled reservation needs actual usage and
+an evidence reference; releasing an unused reservation needs zero usage and evidence that
+nothing remains in flight. Unknown reservations retain their allowance until reconciliation.
+Record actual overrun rather than discarding an incurred cost. Admission must lock the run
+and tenant allowances while reserving; a pure remaining-allowance comparison is not a
+concurrent budget ledger.
+
+Temporal owns the new workflow's execution order, durable waits and activity retries.
+Postgres owns business intent/projections, immutable artifacts, decisions, effects and
+budgets. Start/cancel notifications require a transactional outbox; handlers commit
+idempotent business changes and receipts. These contracts do not make the spike's fixture
+tables production implementation. Old Postgres-owned runs retain their owner until explicit
+cutover. The Python harness continues to execute no tool body and hold no database handle.
+For this workflow its typed findings are wrapped by the platform in `cited-extraction/v1`;
+legacy text output remains the existing protocol behavior for older pinned runs.
