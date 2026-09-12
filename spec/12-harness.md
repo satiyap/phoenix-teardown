@@ -544,3 +544,27 @@ attempt becoming unknown/failed marks its held reservations unknown without rele
 Only trusted adapter evidence can settle or release a reservation, including after access
 is revoked or a run is cancelled. Settlement records actual overruns. Final accounting is
 immutable and idempotent; conflicting repeated receipts are refused.
+
+### Current execution grants (#119)
+
+An Ory human initiates a workflow through current tenant/team authority. A service
+principal requires an explicit, unexpired, unrevoked service workflow grant for that
+principal and team. The workflow pins either its human realm or its service grant, never
+both. Existing principal identities and revocation remain authoritative; grant creation
+does not create an identity or a ready execution capability.
+
+The descriptor's capability IDs select existing source grants. Run creation validates
+and copies them atomically into run-scoped harness-capability/v1 records before dispatch
+intent commits. The initial source action is warehouse.query against an explicit list of
+native BigQuery tables in one connection's project/dataset/location. A team grant applies
+to current human team members; a service requires an explicitly named recipient grant.
+Connection target, credential reference and sealed credential bytes contribute to the
+pinned authorization binding. This revision is an authorization/configuration revision,
+not a warehouse snapshot or data-freshness claim.
+
+Resume, effect/budget admission, candidate commit and publication check current actor and
+selected source grants. Read/review callers need current team authority and source access
+covering the pinned resources; historical creator identity alone grants no read authority.
+Rotated credentials or a changed connection binding require a new source grant/run instead
+of silently rebinding an in-flight workflow. Source grant creation is an audited permission
+change, not proof that the external warehouse is reachable.
