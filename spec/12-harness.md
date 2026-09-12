@@ -521,3 +521,26 @@ tables production implementation. Old Postgres-owned runs retain their owner unt
 cutover. The Python harness continues to execute no tool body and hold no database handle.
 For this workflow its typed findings are wrapped by the platform in `cited-extraction/v1`;
 legacy text output remains the existing protocol behavior for older pinned runs.
+
+### Durable budget admission (#121)
+
+The tenant budget policy explicitly configures concurrent held ceilings in USD nanos, total
+model tokens and billed bytes; there is no implicit unlimited policy. It also supplies a
+per-run total-model-token ceiling, pinned on the first budget operation. This is distinct
+from the descriptor's per-call output-token ceiling. Run USD and billed-byte ceilings come
+from the immutable run descriptor. Policy changes affect future tenant admission but do
+not rewrite an existing run's pinned ceiling or erase incurred usage.
+
+Reservations bind a fenced workflow attempt, a bounded model/tool call ordinal and each
+required dimension. Admit all dimensions atomically or persist them as rejected. Estimated
+usage is not authority to send. A repeated reservation is recovery of the original intent,
+never permission to send another request. A reserved intent with a lost acknowledgement
+requires reconciliation before any resend.
+
+Run admission charges settled actual usage plus all reserved/unknown amounts. Tenant
+concurrent admission charges reserved/unknown amounts across all runs, including terminal
+runs; settled usage remains historical spend but is not a concurrent reservation. An
+attempt becoming unknown/failed marks its held reservations unknown without releasing them.
+Only trusted adapter evidence can settle or release a reservation, including after access
+is revoked or a run is cancelled. Settlement records actual overruns. Final accounting is
+immutable and idempotent; conflicting repeated receipts are refused.
