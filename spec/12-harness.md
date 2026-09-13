@@ -670,8 +670,8 @@ for a second review. Existing text-review inputs remain text and require one rev
 Analytical execution uses the `querying` phase and fenced `query` operations. Submission,
 individual inspections and result retrieval are separate durable activities. Each operation
 records its immutable output artifact; retries recover it without repeating completed work.
-The final artifact references the already sealed gateway result by scoped query number,
-observation sequence/digest and result hash. No SQL, query values, result rows or claim tokens
+The final artifact contains the typed analytical answer, including its reference to the already
+sealed gateway result by scoped query number, observation sequence/digest and result hash. No SQL, query values, result rows or claim tokens
 belong in workflow-engine activity inputs or outputs; those remain in Postgres artifacts.
 
 Publication requires a completed result operation, current run/source authority and a matching

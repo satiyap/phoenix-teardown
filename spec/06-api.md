@@ -195,6 +195,7 @@ those are worker- and system-only, and the absence of a route is the enforcement
 
 ```http
 POST /v1/analyses
+GET /v1/analyses/{id}
 ```
 
 Requires a signed-in human and current execution capability. The request supplies a metric ID,
@@ -219,6 +220,20 @@ The response contains the run ID, `analytics-query/v1` and immutable input refer
 workflow read/artifact/cancellation routes apply. Missing/inaccessible metrics or sources return
 404, an unreviewed metric returns 409 and unsupported/authored authority fields return 422. This
 endpoint accepts resolved parameters; free-text interpretation and answer rendering are separate.
+
+A published analytical answer stores the exact definition/review, method binding, selected query
+parameters, job observation and result hash with lossless typed point values. Point identities include
+tenant/team/run, metric identity/version/digest/units, scoped calculation/query identity, result hash
+and the exact group/value/counts. An absent bucket is not a measured zero; null SUM values remain null.
+The decoder requires the compiler's actual output schema and rejects duplicate or out-of-period groups,
+invalid numeric ranges and inconsistent row counts. Coverage describes observed buckets/rows only;
+source ingestion completeness and as-of remain unknown without a source watermark. Execution clocks
+must not be substituted. This does not constitute independent verification or result endorsement.
+
+`GET /v1/analyses/{id}` returns the immutable answer and whether its method remains currently approved.
+It checks current run/source reader access and the original sealed input/result in one transaction.
+A later approval changes eligibility without rewriting historical evidence; a newer draft does not.
+Unfinished runs return 409, inaccessible/missing runs return 404 and invalid provenance returns 503.
 
 ### Typed workflows
 

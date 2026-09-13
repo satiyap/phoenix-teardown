@@ -844,6 +844,542 @@ components:
       x-go-type-import:
         path: github.com/satiyap/phoenix/internal/workflowcontract
         name: workflowcontract
+    AnalyticalScalar:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - value
+      properties:
+        type:
+          type: string
+          enum:
+          - INT64
+          - NUMERIC
+          - BIGNUMERIC
+          - STRING
+          - BOOL
+          - DATE
+        value:
+          type: string
+          nullable: true
+    AnalyticalSourceScope:
+      type: object
+      additionalProperties: false
+      required:
+      - tenant_id
+      - connection_id
+      - project
+      - dataset
+      - location
+      properties:
+        tenant_id:
+          type: integer
+          format: int64
+          minimum: 1
+        connection_id:
+          type: string
+          maxLength: 200
+        project:
+          type: string
+          maxLength: 200
+        dataset:
+          type: string
+          maxLength: 200
+        location:
+          type: string
+          maxLength: 200
+    AnalyticalBinding:
+      type: object
+      additionalProperties: false
+      required:
+      - tenant_id
+      - team_id
+      - metric_id
+      - metric_version
+      - definition_digest
+      - source_revision
+      - source
+      - table
+      - time_column
+      - timezone
+      - operation
+      - value_column
+      - columns
+      - population
+      - filter_columns
+      - dimensions
+      - grains
+      properties:
+        tenant_id:
+          type: integer
+          format: int64
+          minimum: 1
+        team_id:
+          type: string
+          maxLength: 200
+        metric_id:
+          type: string
+          maxLength: 200
+        metric_version:
+          type: string
+          maxLength: 200
+        definition_digest:
+          type: string
+          maxLength: 200
+        source_revision:
+          type: string
+          maxLength: 200
+        source:
+          $ref: '#/components/schemas/AnalyticalSourceScope'
+        table:
+          type: string
+          maxLength: 200
+        time_column:
+          type: string
+          maxLength: 200
+        timezone:
+          type: string
+          maxLength: 200
+        operation:
+          type: string
+          maxLength: 200
+        value_column:
+          type: string
+          maxLength: 200
+        columns:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 200
+        population:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/AnalyticalScalar'
+        filter_columns:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+          maxItems: 16
+        dimensions:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+          maxItems: 16
+        grains:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+          maxItems: 3
+    AnalyticalRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - tenant_id
+      - team_id
+      - operation_id
+      - family
+      - grain
+      - start
+      - end
+      - dimensions
+      - filters
+      properties:
+        tenant_id:
+          type: integer
+          format: int64
+          minimum: 1
+        team_id:
+          type: string
+          maxLength: 200
+        operation_id:
+          type: string
+          enum:
+          - ''
+        family:
+          type: string
+          enum:
+          - time_series
+          - segment_breakdown
+        grain:
+          type: string
+          enum:
+          - day
+          - week
+          - month
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        dimensions:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+          maxItems: 2
+        filters:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/AnalyticalScalar'
+    AnalyticalJob:
+      type: object
+      additionalProperties: false
+      required:
+      - projectId
+      - jobId
+      - location
+      properties:
+        projectId:
+          type: string
+          maxLength: 200
+        jobId:
+          type: string
+          maxLength: 200
+        location:
+          type: string
+          maxLength: 200
+    AnalyticalTable:
+      type: object
+      additionalProperties: false
+      required:
+      - projectId
+      - datasetId
+      - tableId
+      properties:
+        projectId:
+          type: string
+          maxLength: 200
+        datasetId:
+          type: string
+          maxLength: 200
+        tableId:
+          type: string
+          maxLength: 200
+    AnalyticalReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - scope
+      - job
+      - request_digest
+      - state
+      - usage
+      - referenced_tables
+      - started_at
+      - ended_at
+      - snapshot
+      - result_hash
+      properties:
+        scope:
+          $ref: '#/components/schemas/AnalyticalSourceScope'
+        job:
+          $ref: '#/components/schemas/AnalyticalJob'
+        request_digest:
+          type: string
+          maxLength: 64
+        state:
+          type: string
+          enum:
+          - succeeded
+        usage:
+          type: object
+          additionalProperties: false
+          required:
+          - estimated_bytes
+          - processed_bytes
+          - billed_bytes
+          properties:
+            estimated_bytes:
+              type: integer
+              format: int64
+              minimum: 0
+              nullable: true
+            processed_bytes:
+              type: integer
+              format: int64
+              minimum: 0
+              nullable: true
+            billed_bytes:
+              type: integer
+              format: int64
+              minimum: 0
+              nullable: true
+        referenced_tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticalTable'
+          maxItems: 1
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        snapshot:
+          type: string
+          enum:
+          - unknown
+        result_hash:
+          type: string
+          maxLength: 64
+    AnalyticalQueryOutput:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - tenant_id
+      - run_id
+      - input_sha256
+      - binding_digest
+      - query_number
+      - observation
+      properties:
+        version:
+          type: string
+          enum:
+          - analysis-operation/v1
+        tenant_id:
+          type: integer
+          format: int64
+          minimum: 1
+        run_id:
+          $ref: '#/components/schemas/WorkflowId'
+        input_sha256:
+          type: string
+          maxLength: 64
+        binding_digest:
+          type: string
+          maxLength: 64
+        query_number:
+          type: integer
+          enum:
+          - 1
+        observation:
+          type: object
+          additionalProperties: false
+          required:
+          - sequence
+          - digest
+          - recorded_at
+          - observation
+          properties:
+            sequence:
+              type: integer
+              format: int64
+              minimum: 1
+            digest:
+              type: string
+              maxLength: 64
+            recorded_at:
+              type: string
+              format: date-time
+            observation:
+              type: object
+              additionalProperties: false
+              required:
+              - version
+              - action
+              - receipt
+              properties:
+                version:
+                  type: string
+                  enum:
+                  - query-observation/v1
+                action:
+                  type: string
+                  enum:
+                  - results
+                receipt:
+                  $ref: '#/components/schemas/AnalyticalReceipt'
+    AnalyticalPoint:
+      type: object
+      additionalProperties: false
+      required:
+      - claim_id
+      - bucket_start
+      - dimensions
+      - value
+      - source_rows
+      - value_rows
+      properties:
+        claim_id:
+          type: string
+          pattern: ^ac_[0-9a-f]{64}$
+        bucket_start:
+          type: string
+          format: date
+          nullable: true
+        dimensions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticalScalar'
+          maxItems: 2
+        value:
+          $ref: '#/components/schemas/AnalyticalScalar'
+        source_rows:
+          type: string
+          pattern: ^[0-9]+$
+        value_rows:
+          type: string
+          pattern: ^[0-9]+$
+    AnalyticalAnswer:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - input
+      - metric
+      - binding
+      - request
+      - query
+      - sql
+      - parameters
+      - value_type
+      - segments_additive
+      - points
+      - coverage
+      - as_of
+      - as_of_reason
+      - query_limits
+      - capability_id
+      properties:
+        version:
+          type: string
+          enum:
+          - analytical-answer/v1
+        input:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        metric:
+          $ref: '#/components/schemas/MetricRecord'
+        binding:
+          $ref: '#/components/schemas/AnalyticalBinding'
+        request:
+          $ref: '#/components/schemas/AnalyticalRequest'
+        query:
+          $ref: '#/components/schemas/AnalyticalQueryOutput'
+        sql:
+          type: string
+          maxLength: 1048576
+        parameters:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - name
+            - type
+            - value
+            properties:
+              name:
+                type: string
+                maxLength: 200
+              type:
+                type: string
+                maxLength: 200
+              value:
+                type: string
+                nullable: true
+          maxItems: 100
+        value_type:
+          type: string
+          enum:
+          - INT64
+          - NUMERIC
+          - BIGNUMERIC
+        segments_additive:
+          type: boolean
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticalPoint'
+          maxItems: 10000
+        coverage:
+          type: object
+          additionalProperties: false
+          required:
+          - expected_buckets
+          - observed_buckets
+          - source_rows
+          - value_rows
+          - completeness
+          properties:
+            expected_buckets:
+              type: integer
+              format: int64
+              minimum: 0
+            observed_buckets:
+              type: integer
+              format: int64
+              minimum: 0
+            source_rows:
+              type: string
+              pattern: ^[0-9]+$
+            value_rows:
+              type: string
+              pattern: ^[0-9]+$
+            completeness:
+              type: string
+              enum:
+              - unknown
+        as_of:
+          type: string
+          format: date-time
+          nullable: true
+        as_of_reason:
+          type: string
+          enum:
+          - no_source_watermark
+        query_limits:
+          type: object
+          additionalProperties: false
+          required:
+          - job_timeout
+          - rows
+          - artifact_bytes
+          properties:
+            job_timeout:
+              type: integer
+              format: int64
+              minimum: 1
+            rows:
+              type: integer
+              format: int64
+              minimum: 1
+            artifact_bytes:
+              type: integer
+              format: int64
+              minimum: 1
+          description: Technical bounds from the immutable input; job_timeout is nanoseconds. These are not
+            quotas.
+        capability_id:
+          $ref: '#/components/schemas/WorkflowId'
+      x-go-type: analytics.Answer
+      x-go-type-import:
+        path: github.com/satiyap/phoenix/internal/analytics
+        name: analytics
+      description: Immutable published values and exact scoped method/query provenance. Strings preserve numeric
+        identity. Bucket observations are not evidence of complete ingestion; method review is not result
+        endorsement. No as-of watermark is currently available.
+    AnalyticalAnswerView:
+      type: object
+      additionalProperties: false
+      required:
+      - answer
+      - current_method
+      properties:
+        answer:
+          $ref: '#/components/schemas/AnalyticalAnswer'
+        current_method:
+          type: boolean
+          description: "Whether the published method remains the metric\u2019s current approved version. This\
+            \ does not rewrite historical review or establish freshness."
     SubmitAnalysis:
       type: object
       additionalProperties: false
@@ -4664,6 +5200,58 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SubmitWorkflow'
+  /v1/analyses/{id}:
+    get:
+      tags:
+      - analytics
+      operationId: getAnalysis
+      description: Read a published analytical answer under current team/source access. The immutable answer
+        is checked against its original sealed result and input. Current approved-method eligibility is
+        returned separately. Unfinished runs have no published answer. Execution readiness is not required
+        for this read.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/WorkflowId'
+      responses:
+        '200':
+          description: The published analytical answer and current method eligibility.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticalAnswerView'
+        '401':
+          description: The analytical answer could not be read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The analytical answer could not be read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: The analytical answer could not be read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: The analytical answer could not be read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: The analytical answer could not be read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/analyses:
     post:
       tags: [analytics]
