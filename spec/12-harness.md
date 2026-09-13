@@ -605,3 +605,56 @@ counts include this admission independently of the historical reservation ledger
 or late token evidence remains attributable to the original call and must not trigger a
 second model request. Earlier budget/price sections describe superseded behavior and do
 not establish the current release policy.
+
+### Durable analytical query records
+
+Gateway query records extend the BigQuery adapter without granting admission or changing
+run ownership. One run has at most three logical queries, numbered 1–3 independently of
+worker attempts. `query-call/v1` derives the request operation ID from tenant/run/logical
+query number. Retries retain that operation ID and provider job reference. Initial intent
+records the original fenced step/attempt; a later attempt cannot rewrite the intent.
+
+The frozen records are:
+
+| Record | Fields |
+|---|---|
+| Query intent | `tenant_id`, `run_id`, `query_number` (1–3), `step_id`, original `ordinal` and private `claim_token`, selected `capability_id`, `source_revision`, `binding_digest`, `request_digest`, `fingerprint`, `project`, `location`, `job_id`, `sealed_intent`, `created_at`. The sealed intent includes the complete typed request, selected table and these bindings. Scope/identity and payload are immutable; the provider job reference is unique. |
+| Query observation | `tenant_id`, `run_id`, `query_number`, increasing `sequence`, content `digest`, `receipt`, optional `result_hash` and `sealed_result`, `recorded_at`. The receipt is a `query-observation/v1` envelope with `action` (submit/inspect/cancel/results) and the exact typed adapter receipt. All observations are immutable and content-deduplicated per logical query. |
+
+Request and result envelopes are authenticated by the configured sealer and include the
+logical scope. SQL/parameters and result data never appear in plaintext metadata columns.
+Credentials are neither request fields nor receipt fields. Reads decrypt and recompute
+request/result and observation identities; scope, job or hash mismatches fail explicitly.
+Receipt byte counts may be unknown, estimated or observed. There is no billed-byte or
+spending quota, and these records do not infer a dollar charge from byte counts. Technical
+result bounds come from the immutable request (at most 64 MiB); the initial acceptance
+configuration remains 60 seconds, 10,000 rows and 5 MiB.
+
+A result-bearing observation must be a successful results read and carry the matching
+complete bounded result hash; receipt and encrypted artifact commit in one transaction.
+Missing/partial pages, a mismatched hash, or a result supplied with a non-success receipt
+cannot produce a stored artifact. Unsupported snapshot semantics are not invented: this
+adapter currently records `unknown`.
+
+An unknown completion or accepted cancellation request remains an observation, not a new
+terminal claim. Repeated identical observations return the original sequence/time; new
+observations preserve earlier evidence. Receipt-only persistence remains possible after
+run cancellation/authority withdrawal so already-incurred work can be reconciled. Every
+new external call still requires a live fenced attempt and current source/actor
+authorization. These internal store methods are not public read or mutation authority.
+
+The governed query gateway records an initial `submit` observation with unknown completion
+before sending the job. This is permission to send, not a claim that Google received it.
+Only the first such marker for a logical query can grant a sender; the marker commits under
+the same current run/actor/source locks as authorization. Observation content deduplication
+alone is insufficient because dry-run estimates can change. Existing submission markers
+force inspection of the original job, even after acknowledgement or receipt-storage failure.
+No marker plus a failed preflight permits a fresh preflight; a missing job after uncertain
+dispatch remains reconciliation work rather than permission to send again.
+
+Every gateway HTTP operation rechecks the pinned source scope/revision and current attempt.
+Dry-run tables must match the allowed table before metadata reads or submission. A late
+result is stored with its receipt but returned only after another current-authority check.
+The adapter's cancel operation also requires current active source authority; once that is
+withdrawn, no additional credential use is inferred. Trusted cleanup after cancellation,
+analytical workflow scheduling and final publication remain separate runtime integration.
