@@ -555,6 +555,8 @@ Analytics-1 imports the entire customer OKF zip through Phoenix issue #125. The
 [frozen canonical record contract](context-records-v1.md) and
 [legacy migration fixture](contracts/legacy-context-fixture.json) define #124's
 remaining source, evidence, candidate and release records before migration code.
+The [OKF interchange profile](okf-analytics-profile-v1.md) freezes #125's field
+mapping, producer extensions, source preservation and activation boundary.
 This is an additive path over Postgres. Existing package digest and migration 133
 run-pin formats keep their current meaning. The file-package/runtime limitations
 above describe that legacy path; they do not prohibit provenance-bearing proposed
