@@ -222,9 +222,13 @@ are refused. Cancellation uses the existing cancel route, including queued dispa
 requires current control authority but no working source credential or execution readiness.
 All workflow responses are non-cacheable.
 
-The budget route returns bounded reservation/settlement records. The legacy run cost route
-refuses typed workflows, and legacy tenant totals refuse windows with workflow model calls
-until a combined cost projection exists. Neither may report an invented zero for model spend.
+The budget route returns bounded reservation/settlement records. Run and tenant cost routes
+combine legacy recorded usage with admitted workflow calls and their observed model receipts.
+They exclude estimated, rejected and released reservations, retain unknown calls after
+cancellation, and attribute late receipts to the original call window. Totals and provider/model
+groups share one database snapshot. Different currencies cannot be added and return 503.
+`unpriced_calls` reports missing monetary amounts; `unknown_usage_calls` separately reports
+missing input or output token counts. Token sums include only observed values.
 
 ### Approvals
 

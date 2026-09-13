@@ -511,3 +511,22 @@ rates. They are not exact tokenizer measurements or guaranteed provider bill cap
 provider's actual cost is parsed as a decimal and rounded upward to USD nanos; actual overrun
 is recorded rather than capped or discarded. Public read authority and the deployed private
 transport remain separate from this trusted request/receipt persistence boundary.
+
+
+## Workflow receipts in cost reads
+
+For Temporal-owned model execution, the durable gateway call and observed provider receipt
+supply usage. The budget ledger determines whether a call was admitted, not its price:
+quotes and reservations never become actual spend. Only model USD reservations in reserved,
+unknown or settled state enter the cost read. Intents alone and estimated, rejected or
+explicitly released reservations do not count as calls. One reservation dimension identifies
+the call; multiple budget dimensions must not multiply its cost or count.
+
+Legacy usage records and workflow observations are combined in a single statement with
+provider/model grouping. Superseded epochs and cancelled workflows retain incurred spend.
+Workflow calls belong to their original creation timestamp, using half-open requested windows;
+a late immutable receipt updates that original window without appending a second cost row.
+An observed receipt can contribute known cost before budget settlement completes. Missing
+amounts remain unpriced and missing token counts are reported separately as unknown usage;
+known values form lower bounds. Aggregation refuses mixed currencies rather than inventing
+an exchange rate or selecting a currency label for their sum.

@@ -3344,7 +3344,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/RunId' }]
       responses:
         '503':
-          description: Typed workflows use their workflow budget endpoint; this legacy summary returns 503 for them.
+          description: Cost records cannot be safely aggregated because currencies differ.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -3358,13 +3358,14 @@ paths:
               schema:
                 type: object
                 required: [priced_nanos_lower_bound, currency, unpriced_calls, calls,
-                           input_tokens, output_tokens]
+                           input_tokens, output_tokens, unknown_usage_calls]
                 properties:
                   priced_nanos_lower_bound: { type: integer }
                   currency:                 { type: string, description: ISO 4217 }
                   unpriced_calls:           { type: integer }
                   calls:                    { type: integer }
                   input_tokens:             { type: integer }
+                  unknown_usage_calls: { type: integer, description: Calls with unknown input or output token usage; token sums include only observed values. }
                   output_tokens:            { type: integer }
         '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
   /v1/skills:
@@ -3669,7 +3670,7 @@ paths:
           schema: { type: string, format: date-time }
       responses:
         '503':
-          description: Combined workflow and legacy totals are not implemented; windows containing workflow calls return 503.
+          description: Cost records cannot be safely aggregated because currencies differ.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -3680,7 +3681,7 @@ paths:
               schema:
                 type: object
                 required: [since, until, priced_nanos_lower_bound, currency, calls,
-                           unpriced_calls, runs, by_model]
+                           unpriced_calls, unknown_usage_calls, runs, by_model]
                 properties:
                   since: { type: string, format: date-time }
                   until: { type: string, format: date-time }
@@ -3696,6 +3697,7 @@ paths:
                     description: |
                       How many calls carry no price. Travels WITH the amount, always: an
                       amount without it is a number somebody will read as complete.
+                  unknown_usage_calls: { type: integer, description: Calls with unknown input or output token usage; token sums include only observed values. }
                   runs:  { type: integer }
                   input_tokens:  { type: integer }
                   output_tokens: { type: integer }
