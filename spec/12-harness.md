@@ -679,5 +679,5 @@ artifact. Its final artifact, effect receipt and terminal event commit together 
 lock. Lost acknowledgement can read that committed outcome, while cancellation/withdrawal
 before commit cannot produce a new publication. Public analytical submission must atomically
 resolve and pin the actual reviewed metric and source grant; merely accepting an authored
-review record in JSON is not authorization. The text-review submission route remains scoped
-to text-review until the analytical API path is implemented.
+review record in JSON is not authorization. `POST /v1/analyses` supplies that analytical admission boundary. The text-review
+submission route remains scoped to text-review.

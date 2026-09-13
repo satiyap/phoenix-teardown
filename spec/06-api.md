@@ -191,6 +191,35 @@ history grows.
 **There is no endpoint that sets `running`, `expired`, or `indeterminate`.** Per §05
 those are worker- and system-only, and the absence of a route is the enforcement.
 
+### Resolved analytical requests
+
+```http
+POST /v1/analyses
+```
+
+Requires a signed-in human and current execution capability. The request supplies a metric ID,
+one supported family, daily/weekly/monthly grain, inclusive start/exclusive end calendar dates,
+up to two declared dimensions and allowlisted typed filters. Dates use the approved metric's
+timezone; explicit null filters differ from empty strings. The technical deadline defaults to
+one hour and may be shortened. Usage is observational, with no token, dollar or billed-byte cap.
+
+Phoenix derives the actual current approved metric version, team and matching source grant under
+one tenant authority transaction, then commits immutable input, source capability, run, submission
+record and start intent together. The request cannot author SQL, review, version, team, source,
+credential, engine or model authority. A newer draft leaves the approved method selected. No
+legacy agent or per-question review is created.
+
+`Idempotency-Key` is required and scoped to the tenant/principal, with realm and the normalized
+logical request included in its digest. It is retained with the run. Repeating the same request
+returns the original acknowledgement under current reader/source access even if a newer metric
+version has since been approved. A changed request with the same key is refused. A follow-up
+changes supported parameters using a new key/run without re-review of an unchanged method.
+
+The response contains the run ID, `analytics-query/v1` and immutable input reference. The existing
+workflow read/artifact/cancellation routes apply. Missing/inaccessible metrics or sources return
+404, an unreviewed metric returns 409 and unsupported/authored authority fields return 422. This
+endpoint accepts resolved parameters; free-text interpretation and answer rendering are separate.
+
 ### Typed workflows
 
 ```http

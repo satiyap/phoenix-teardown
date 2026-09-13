@@ -844,6 +844,68 @@ components:
       x-go-type-import:
         path: github.com/satiyap/phoenix/internal/workflowcontract
         name: workflowcontract
+    SubmitAnalysis:
+      type: object
+      additionalProperties: false
+      required: [metric_id, family, grain, start, end, dimensions, filters]
+      properties:
+        metric_id:
+          $ref: '#/components/schemas/WorkflowId'
+        family:
+          type: string
+          enum: [time_series, segment_breakdown]
+        grain:
+          type: string
+          enum: [day, week, month]
+        start:
+          type: string
+          format: date
+          description: Inclusive calendar date in the approved metric timezone.
+        end:
+          type: string
+          format: date
+          description: Exclusive calendar date in the approved metric timezone.
+        dimensions:
+          type: array
+          maxItems: 2
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+        filters:
+          type: object
+          maxProperties: 16
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            required: [type, value]
+            properties:
+              type:
+                type: string
+                enum: [STRING, INT64, NUMERIC, BIGNUMERIC, BOOL, DATE]
+              value:
+                type: string
+                nullable: true
+                x-go-type: "*string"
+                maxLength: 1024
+        timeout_seconds:
+          type: integer
+          minimum: 1
+          maximum: 3600
+          default: 3600
+    AnalysisAcknowledgement:
+      type: object
+      additionalProperties: false
+      required: [run_id, workflow_type, input]
+      properties:
+        run_id:
+          $ref: '#/components/schemas/WorkflowId'
+        workflow_type:
+          type: string
+          enum: [analytics-query/v1]
+        input:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
     SubmitWorkflow:
       type: object
       additionalProperties: false
@@ -917,6 +979,7 @@ components:
           type: string
           enum:
           - queued
+          - querying
           - extracting
           - review
           - publishing
@@ -4601,6 +4664,39 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SubmitWorkflow'
+  /v1/analyses:
+    post:
+      tags: [analytics]
+      operationId: submitAnalysis
+      description: Submit one supported recipe against the currently approved metric. Phoenix derives
+        the team, current review, source grant and immutable execution input in one transaction.
+        Caller-scoped idempotency recovers the original run under current access, even after a new
+        metric approval. A changed logical request must use a new key. No per-question review is created.
+        This resolved request API does not accept natural-language text, SQL or authored authority.
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 200}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitAnalysis'
+      responses:
+        '201':
+          description: Immutable acknowledgement of the admitted analytical run.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisAcknowledgement'
+        '401': *id001
+        '403': *id001
+        '404': *id001
+        '409': *id001
+        '422': *id001
+        '503': *id001
   /v1/runs/{id}/workflow:
     get:
       tags:
