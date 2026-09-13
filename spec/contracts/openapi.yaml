@@ -243,29 +243,13 @@ components:
         ceiling_calls:
           type: [integer, 'null']
           minimum: 1
-          description: |
-            Outbound model calls ONE firing may make before the egress proxy refuses the
-            rest. `null` is no ceiling on this axis.
+          deprecated: true
+          description: Historical quota metadata. New routine requests must omit this field; execution does not enforce it.
         ceiling_bytes:
           type: [integer, 'null']
           minimum: 1
-          description: |
-            Bytes ONE firing may move before the proxy refuses the rest. `null` is no
-            ceiling on this axis.
-
-            Both ceilings are counted in what the PROXY can testify to, and deliberately
-            not in money. Usage is a fact the harness observed and the harness runs inside
-            the sandbox: you cannot limit something using a number the thing being limited
-            reports about itself. A currency figure here would manufacture a precision the
-            mechanism does not have, and would eventually be reconciled against the real
-            bill by somebody — at which point it is the real record that gets doubted.
-
-            0 is refused rather than treated as "no calls": that is what pausing is for,
-            and a 0 reads downstream as no limit at all.
-
-            Per FIRING, not per routine lifetime. A routine runs unattended, on a schedule,
-            forever, so the ceiling that matters is the one that stops a single runaway
-            tick before the next tick is due.
+          deprecated: true
+          description: Historical quota metadata. New routine requests must omit this field; execution does not enforce it.
     Credential:
       type: object
       required: [name, kind, flow, egress_host, holder_principal_id]
@@ -616,11 +600,11 @@ components:
           maximum: 3
         output_tokens:
           type: integer
-          minimum: 1
+          minimum: 0
           maximum: 8192
         usd_nanos:
           type: integer
-          minimum: 1
+          minimum: 0
           maximum: 9007199254740991
         billed_bytes:
           type: integer
@@ -866,7 +850,6 @@ components:
       - workflow_type
       - team_id
       - text
-      - usd_nanos
       properties:
         workflow_type:
           type: string
@@ -888,9 +871,11 @@ components:
           default: 3600
         usd_nanos:
           type: integer
-          minimum: 1
-          maximum: 1000000000
+          minimum: 0
+          maximum: 0
           format: int64
+          deprecated: true
+          description: Retired spending cap. Omit this field.
         capability_ids:
           type: array
           items:
@@ -1181,7 +1166,165 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+    TokenUsage:
+      type: object
+      additionalProperties: false
+      required:
+      - calls
+      - input_tokens
+      - output_tokens
+      - unknown_usage_calls
+      properties:
+        calls:
+          type: integer
+          format: int64
+          minimum: 0
+        input_tokens:
+          type: integer
+          format: int64
+          minimum: 0
+        output_tokens:
+          type: integer
+          format: int64
+          minimum: 0
+        unknown_usage_calls:
+          type: integer
+          format: int64
+          minimum: 0
+      x-go-type: cost.TokenUsage
+      x-go-type-import:
+        path: github.com/satiyap/phoenix/internal/cost
+        name: cost
+    ModelTokenUsage:
+      type: object
+      additionalProperties: false
+      required:
+      - provider
+      - model_ref
+      - calls
+      - input_tokens
+      - output_tokens
+      - unknown_usage_calls
+      properties:
+        provider:
+          type: string
+        model_ref:
+          type: string
+        calls:
+          type: integer
+          format: int64
+          minimum: 0
+        input_tokens:
+          type: integer
+          format: int64
+          minimum: 0
+        output_tokens:
+          type: integer
+          format: int64
+          minimum: 0
+        unknown_usage_calls:
+          type: integer
+          format: int64
+          minimum: 0
+    TenantTokenUsage:
+      type: object
+      additionalProperties: false
+      required:
+      - since
+      - until
+      - runs
+      - calls
+      - input_tokens
+      - output_tokens
+      - unknown_usage_calls
+      - by_model
+      properties:
+        since:
+          type: string
+          format: date-time
+        until:
+          type: string
+          format: date-time
+        runs:
+          type: integer
+          format: int64
+          minimum: 0
+        calls:
+          type: integer
+          format: int64
+          minimum: 0
+        input_tokens:
+          type: integer
+          format: int64
+          minimum: 0
+        output_tokens:
+          type: integer
+          format: int64
+          minimum: 0
+        unknown_usage_calls:
+          type: integer
+          format: int64
+          minimum: 0
+        by_model:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelTokenUsage'
+      x-go-type: cost.TenantTokenUsage
+      x-go-type-import:
+        path: github.com/satiyap/phoenix/internal/cost
+        name: cost
 paths:
+  /v1/usage:
+    get:
+      operationId: getTenantUsage
+      security:
+      - adminToken: []
+      - orySession: []
+      description: Token usage only. Unknown input/output counts remain explicit. No
+        prices, spending budgets or quotas. Current resource authority is required.
+      parameters:
+      - name: since
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: until
+        in: query
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: Observed token usage.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantTokenUsage'
+        '404':
+          $ref: '#/components/responses/NotFoundOrOtherTenant'
+  /v1/runs/{id}/usage:
+    get:
+      operationId: getRunUsage
+      security:
+      - adminToken: []
+      - orySession: []
+      description: Token usage only. Unknown input/output counts remain explicit. No
+        prices, spending budgets or quotas. Current resource authority is required.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Observed token usage.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenUsage'
+        '404':
+          $ref: '#/components/responses/NotFoundOrOtherTenant'
   /v1/metrics:
     get:
       tags:
@@ -3753,6 +3896,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
   /v1/runs/{id}/cost:
     get:
+      deprecated: true
       tags: [runs]
       operationId: getRunCost
       summary: Totals for one run; the lower bound and the unpriced count travel together
@@ -4068,6 +4212,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
   /v1/cost:
     get:
+      deprecated: true
       tags: [cost]
       operationId: getTenantCost
       description: |
@@ -4422,7 +4567,7 @@ paths:
         services must name their active scoped service grant. Tenant, creator, engine, model and immutable
         input hash are derived by the platform. Idempotency is actor-scoped and committed atomically with
         the run and start intent; replay does not expire into new execution. A configured workflow route,
-        current execution capability and a tenant budget policy are required.
+        current execution capability are required; usage is measured without a spend or token quota.
       responses:
         '201':
           description: Successful operation

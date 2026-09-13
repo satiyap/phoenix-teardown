@@ -581,3 +581,27 @@ The record is bound to the actual run creator and never expires into a new execu
 An API-only replica configures only the workflow namespace; worker replicas additionally
 configure Temporal transport, the private executor and managed model route. Admission
 requires matching positive capability evidence, not just a configured namespace.
+
+### Release-1 usage policy — supersedes financial quotas
+
+The owner decision on 2026-09-13 removes Phoenix spending, model-token and warehouse
+billed-byte caps. AI reporting measures input/output tokens only, without dollar values,
+price quotes or spending estimates. BigQuery retains byte observations without a billed-byte
+ceiling. Authentication, current source/actor authority, fenced attempts, cancellation,
+deadlines, finite workflow behavior and technical transport/result bounds remain enforced.
+
+New model intents and receipts carry `usage_mode: tokens`. Their dollar/quote/reservation
+fields are absent or zero; these fields remain decodable only for immutable historical
+records. Receipt completeness in token mode requires input/output token evidence, not a
+price. The gateway neither sends `max_tokens`/`max_price` nor requires a pricing policy.
+The private runner and host do not refuse a response because it exceeds a token allowance.
+New workflow descriptors use zero for the retired `output_tokens`, `usd_nanos` and
+`billed_bytes` limit fields; zero does not mean permission to skip other execution controls.
+
+`gateway_model_calls.admitted_at` records the server clock when a current fenced actor is
+allowed to send. It is committed under the same run/tenant/identity locks as authorization
+and cannot be cleared or changed. Request creation alone is not admitted usage. Model call
+counts include this admission independently of the historical reservation ledger. Unknown
+or late token evidence remains attributable to the original call and must not trigger a
+second model request. Earlier budget/price sections describe superseded behavior and do
+not establish the current release policy.

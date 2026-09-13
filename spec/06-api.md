@@ -173,9 +173,10 @@ GET  /v1/runs/{id}
 GET  /v1/runs?state=waiting_input&limit=50&cursor=...
 GET  /v1/runs/{id}/events?since_seq=0
 GET  /v1/runs/{id}/cost
+GET  /v1/runs/{id}/usage
 ```
 
-`GET /v1/runs/{id}/cost` returns `priced_nanos_lower_bound` and `unpriced_calls` **as a
+The deprecated `GET /v1/runs/{id}/cost` returns `priced_nanos_lower_bound` and `unpriced_calls` **as a
 pair**, never one without the other: a total presented alone would read as the run's cost
 when some calls could not be priced ([`18-cost.md`](18-cost.md) §The cost record).
 
@@ -201,9 +202,9 @@ GET /v1/runs/{id}/workflow/budget
 ```
 
 The platform owns `text-review/v1`; submission supplies `workflow_type`, `team_id`,
-UTF-8 `text` (at most 1 MiB) and `usd_nanos` (a positive ceiling at most 1 USD).
+UTF-8 `text` (at most 1 MiB). The retired `usd_nanos` field must be omitted.
 The optional timeout is at most one hour. Current human team authority or an explicit
-scoped service grant is required, along with tenant budget policy and execution evidence
+scoped service grant is required, along with execution evidence
 matching the configured Temporal namespace and frozen contract. Clients cannot select
 execution owner, model, legacy agent/adapter pins, history or review identity.
 
@@ -222,13 +223,21 @@ are refused. Cancellation uses the existing cancel route, including queued dispa
 requires current control authority but no working source credential or execution readiness.
 All workflow responses are non-cacheable.
 
-The budget route returns bounded reservation/settlement records. Run and tenant cost routes
+The budget route returns bounded historical reservation/settlement records; new workflows create none. Deprecated run and tenant cost routes
 combine legacy recorded usage with admitted workflow calls and their observed model receipts.
 They exclude estimated, rejected and released reservations, retain unknown calls after
 cancellation, and attribute late receipts to the original call window. Totals and provider/model
 groups share one database snapshot. Different currencies cannot be added and return 503.
 `unpriced_calls` reports missing monetary amounts; `unknown_usage_calls` separately reports
 missing input or output token counts. Token sums include only observed values.
+
+`GET /v1/runs/{id}/usage` and `GET /v1/usage` are the current administrator usage views.
+They report admitted calls, observed input/output tokens and unknown-usage counts without
+monetary fields. The tenant view adds run counts, provider/model groups and an explicit
+half-open time window. New calls need current fenced authority, not a budget or price
+policy. Late evidence updates its original call; missing counts stay unknown. Historical
+currency differences do not prevent token aggregation. Release 1 enforces no token,
+spending or BigQuery billed-byte quotas.
 
 ### Approvals
 
@@ -554,6 +563,7 @@ GET /v1/knowledge-packages
 GET /v1/skills
 GET /v1/mcp-servers
 GET /v1/cost
+GET /v1/usage
 ```
 
 Team and membership reads apply current human membership scope; an ungranted team
