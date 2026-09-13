@@ -592,8 +592,8 @@ components:
           maximum: 3
         review_waits:
           type: integer
-          enum:
-          - 1
+          minimum: 0
+          maximum: 1
         tool_calls:
           type: integer
           minimum: 0
@@ -666,6 +666,7 @@ components:
           type: string
           enum:
           - text-review/v1
+          - analytics-query/v1
         engine:
           type: string
           enum:

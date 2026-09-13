@@ -107,7 +107,9 @@
           "maximum": 3
         },
         "review_waits": {
-          "const": 1
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
         },
         "tool_calls": {
           "type": "integer",
@@ -223,7 +225,10 @@
           "$ref": "#/$defs/id"
         },
         "workflow_type": {
-          "const": "text-review/v1"
+          "enum": [
+            "text-review/v1",
+            "analytics-query/v1"
+          ]
         },
         "engine": {
           "const": "temporal"
@@ -282,7 +287,54 @@
         "limits",
         "capability_ids"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "workflow_type": {
+                "const": "text-review/v1"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "limits": {
+                "properties": {
+                  "review_waits": {
+                    "const": 1
+                  }
+                }
+              },
+              "input": {
+                "properties": {
+                  "media_type": {
+                    "const": "text/plain; charset=utf-8"
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "limits": {
+                "properties": {
+                  "review_waits": {
+                    "const": 0
+                  }
+                }
+              },
+              "input": {
+                "properties": {
+                  "media_type": {
+                    "const": "application/json"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "step": {
       "type": "object",
@@ -313,7 +365,8 @@
             "extract",
             "read_tool",
             "review",
-            "publish"
+            "publish",
+            "query"
           ]
         },
         "request_digest": {

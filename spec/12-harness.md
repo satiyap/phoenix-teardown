@@ -658,3 +658,26 @@ result is stored with its receipt but returned only after another current-author
 The adapter's cancel operation also requires current active source authority; once that is
 withdrawn, no additional credential use is inferred. Trusted cleanup after cancellation,
 analytical workflow scheduling and final publication remain separate runtime integration.
+
+### Typed analytical execution
+
+`analytics-query/v1` runs an approved metric recipe. It uses the same run/step/attempt,
+artifact, current-actor/source and publication records as `text-review/v1`, with an immutable
+execution owner and a distinct workflow ID/name. Its input is JSON and `review_waits` is zero:
+metric stewardship approves the method; changing the supported query period does not ask
+for a second review. Existing text-review inputs remain text and require one review wait.
+
+Analytical execution uses the `querying` phase and fenced `query` operations. Submission,
+individual inspections and result retrieval are separate durable activities. Each operation
+records its immutable output artifact; retries recover it without repeating completed work.
+The final artifact references the already sealed gateway result by scoped query number,
+observation sequence/digest and result hash. No SQL, query values, result rows or claim tokens
+belong in workflow-engine activity inputs or outputs; those remain in Postgres artifacts.
+
+Publication requires a completed result operation, current run/source authority and a matching
+artifact. Its final artifact, effect receipt and terminal event commit together under the run
+lock. Lost acknowledgement can read that committed outcome, while cancellation/withdrawal
+before commit cannot produce a new publication. Public analytical submission must atomically
+resolve and pin the actual reviewed metric and source grant; merely accepting an authored
+review record in JSON is not authorization. The text-review submission route remains scoped
+to text-review until the analytical API path is implemented.
