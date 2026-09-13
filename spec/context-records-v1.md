@@ -1,0 +1,298 @@
+# Analytics-1 canonical context records
+
+Contract: `phoenix-context/v1`. Owner: #124; OKF adapter: #125. This freezes the
+record model before its migrations. It specifies required behavior, not completed
+implementation. The metric catalogue and migration 133 remain authoritative for
+their existing records.
+
+## Storage and identity
+
+Canonical records live in the context slice's Postgres store. Payloads reuse the
+existing sealing and Postgres storage mechanism in context-owned tables. Workflow
+artifacts retain their current envelope, run ownership, media types and limits;
+context imports do not create pretend workflow runs to hold files. Neither a
+content hash nor an artifact ID grants read access.
+
+All keys and foreign keys include `tenant_id`. IDs are opaque ASCII identifiers of
+1–200 characters, starting with an alphanumeric character and continuing with
+alphanumerics, `_`, `.`, `:` or `-`. Tenant and version numbers are positive
+JS-safe integers. Hashes are lowercase SHA-256 hex. Timestamps are instants with
+explicit offsets; stored instants use UTC. Exact numeric observations are strings.
+
+Every version is immutable. UPDATE and DELETE of version, evidence, decision,
+release, provenance-link and artifact rows are refused. Identity rows keep their
+original scope. Mutable heads are projections advanced with expected-version
+checks under the existing tenant-first authority lock. Search indexes are
+rebuildable projections and never allocate canonical IDs.
+
+`audit` below expands to `created_by TEXT`, `created_realm_id TEXT NULL`, and
+`created_at TIMESTAMPTZ`. The principal must belong to the tenant. Human mutations
+require the current enrolled identity and a realm; migration/system writers use
+the actual system principal with a null realm. A source's claimed author remains
+source metadata, never the authenticated creation actor. Generated proposals also
+record the exact producing workflow run and artifact; initiation by a human does not make
+model-written content human-authored.
+
+`validity` expands to nullable `valid_from TIMESTAMPTZ` and `valid_until TIMESTAMPTZ`,
+with `valid_until > valid_from` when both exist. Neither arrival time nor a newer
+source timestamp fills missing business validity or displaces a reviewed version.
+
+## Frozen tables
+
+Every row includes `tenant_id BIGINT`. `?` means SQL NULL is allowed; arrays and JSON
+objects are otherwise explicit, including empty ones. Foreign references below
+are same-tenant composite foreign keys, not unverified JSON IDs.
+
+| Table | Key after tenant | Other columns |
+|---|---|---|
+| `context_artifacts` | `artifact_id TEXT` | `sha256 TEXT`, `size_bytes BIGINT`, `media_type TEXT`, `sealed_bytes BYTEA`, `created_at TIMESTAMPTZ` |
+| `context_sources` | `source_id TEXT` | `scope_kind TEXT`, `team_id TEXT?`, `source_kind TEXT`, `source_uri TEXT?`, `audit` |
+| `context_source_revisions` | `source_id TEXT, version BIGINT` | `digest TEXT`, `archive_artifact_id TEXT?`, `upstream_revision TEXT?`, `source_updated_at TIMESTAMPTZ?`, `observed_at TIMESTAMPTZ`, `supersedes_version BIGINT?`, `metadata JSONB`, `legacy_package_digest TEXT?`, `validity`, `audit` |
+| `context_source_files` | `source_id TEXT, source_version BIGINT, path TEXT` | `artifact_id TEXT?`, `declared_sha256 TEXT?`, `declared_size BIGINT?`, `media_type TEXT?` |
+| `context_source_acl_versions` | `source_id TEXT, version BIGINT` | `digest TEXT`, `state TEXT`, `reason TEXT`, `audit` |
+| `context_source_acl_entries` | `source_id TEXT, acl_version BIGINT, ordinal INTEGER` | `team_id TEXT?`, `principal_id TEXT?` |
+| `context_evidence` | `evidence_id TEXT` | `source_id TEXT`, `source_version BIGINT`, `path TEXT`, `locator_kind TEXT`, `byte_start BIGINT?`, `byte_end BIGINT?`, `line_start BIGINT?`, `line_end BIGINT?`, `json_pointer TEXT?`, `quote_sha256 TEXT?`, `external_resource TEXT?`, `external_assertion JSONB?`, `digest TEXT`, `audit` |
+| `context_concepts` | `concept_id TEXT` | `team_id TEXT?`, `source_id TEXT`, `source_path TEXT`, `audit` |
+| `context_concept_versions` | `concept_id TEXT, version BIGINT` | `digest TEXT`, `source_id TEXT`, `source_version BIGINT`, `type_name TEXT`, `title TEXT?`, `document_artifact_id TEXT?`, `metadata JSONB`, `supersedes_version BIGINT?`, `validity`, `audit` |
+| `context_relationships` | `relationship_id TEXT` | `team_id TEXT?`, `from_concept_id TEXT`, `predicate TEXT`, `audit` |
+| `context_relationship_versions` | `relationship_id TEXT, version BIGINT` | `digest TEXT`, `from_concept_id TEXT`, `from_version BIGINT`, `to_concept_id TEXT?`, `to_version BIGINT?`, `target_locator TEXT?`, `supersedes_version BIGINT?`, `validity`, `audit` |
+| `context_baselines` | `baseline_id TEXT, version BIGINT` | `team_id TEXT`, `metric_id TEXT?`, `metric_version BIGINT?`, `value_type TEXT`, `value TEXT?`, `units TEXT?`, `period_start TEXT?`, `period_end TEXT?`, `timezone TEXT?`, `population JSONB`, `observed_at TIMESTAMPTZ?`, `origin TEXT`, `query_run_id TEXT?`, `query_number INTEGER?`, `query_sequence BIGINT?`, `query_digest TEXT?`, `result_pointer TEXT?`, `digest TEXT`, `audit` |
+| `context_candidates` | `candidate_id TEXT` | `team_id TEXT`, `target_kind TEXT`, `target_id TEXT`, `target_fks`, `audit` |
+| `context_candidate_versions` | `candidate_id TEXT, version BIGINT` | `digest TEXT`, `target_kind TEXT`, `target_id TEXT`, `target_version BIGINT`, `target_fks`, `origin TEXT`, `producer_run_id TEXT?`, `producer_artifact_id TEXT?`, `supersedes_version BIGINT?`, `diagnostics JSONB`, `audit` |
+| `context_decisions` | `decision_id TEXT` | `candidate_id TEXT`, `candidate_version BIGINT`, `candidate_digest TEXT`, `decision TEXT`, `reason TEXT`, `decided_by TEXT`, `decided_realm_id TEXT`, `decided_at TIMESTAMPTZ` |
+| `context_releases` | `release_id TEXT` | `team_id TEXT`, `digest TEXT`, `previous_release_id TEXT?`, `diagnostics JSONB`, `audit` |
+| `context_release_members` | `release_id TEXT, candidate_id TEXT` | `candidate_version BIGINT`, `candidate_digest TEXT`, `decision_id TEXT` |
+| `context_release_heads` | `team_id TEXT` | `release_id TEXT`, `generation BIGINT` |
+| `context_provenance` | `subject_kind TEXT, subject_id TEXT, subject_version BIGINT, evidence_id TEXT` | `subject_fks` |
+| `context_metric_bindings` | `metric_id TEXT, metric_version BIGINT` | `candidate_id TEXT`, `candidate_version BIGINT`, `release_id TEXT` |
+| `context_legacy_mappings` | `package_digest TEXT, path TEXT` | `source_id TEXT`, `source_version BIGINT`, `concept_id TEXT`, `concept_version BIGINT`, `diagnostics JSONB` |
+
+`target_kind` is `metric`, `concept`, `relationship` or `baseline`. `target_fks`
+expands to four nullable TEXT columns named `metric_target_id`, `concept_target_id`,
+`relationship_target_id` and `baseline_target_id`. Each is a stored generated column:
+`CASE WHEN target_kind = '<kind>' THEN target_id END`. Identity rows have the
+corresponding actual composite FK to their target identity; baseline versions are
+always 1. Candidate versions repeat kind/ID and have both an FK to the candidate's
+unique `(tenant_id,candidate_id,target_kind,target_id)` and four composite target
+version FKs using the generated columns and `target_version`. Each recognized kind
+therefore has exactly one non-null, checked target. Candidate identities are unique
+on `(tenant_id,target_kind,target_id)`. Their team must match the target's team when
+the target has one.
+
+`subject_kind` has the same four values plus `candidate`. `subject_fks` expands to
+five nullable stored generated TEXT columns `<kind>_subject_id`, each selected by
+`subject_kind` as above. Each has a same-tenant FK with `subject_version` to its
+actual immutable version table. There is no unchecked polymorphic reference.
+
+Source files and evidence reference the exact source revision and path. Concept
+versions reference their identity's source ID and source revision; this needs a
+repeated `source_id TEXT` column, an FK to the identity's unique
+`(tenant_id,concept_id,source_id)`, and an FK to `(tenant_id,source_id,version)`.
+Relationship versions similarly repeat `from_concept_id TEXT` with an FK to their
+identity, then bind `(tenant_id,from_concept_id,from_version)`; target ID/version are
+both null or both populated. Unresolved targets have a nonempty `target_locator`.
+Resolved targets may retain the original locator without inferring more semantics.
+
+`producer_run_id` and `producer_artifact_id` are both populated exactly when origin
+is `generated`, and form an FK to the unchanged `workflow_artifacts` key. Other
+origins are `imported` and `human`. A generated source is a new `phoenix_draft`
+source/revision with its own bytes; it does not add a supposedly observed page to
+the customer's immutable uploaded archive. Provenance points from the proposed
+version to the actual source evidence. Missing team pages or templates can therefore
+be proposed without claiming that the customer supplied them.
+
+Concept identity is unique per source/path. Renaming a metric does not change its
+existing metric ID. A source path rename is an explicit identity mapping; matching
+prose or hashes does not infer that two differently named concepts are the same.
+Relationships preserve the exact source version and either an exact known target
+version or an unresolved locator. Raw markdown links yield `references`; their
+presence does not establish join, causal or metric-equivalence semantics.
+
+## Payloads, evidence and time
+
+Artifact metadata binds exact bytes and media type inside the sealing envelope;
+reads verify the envelope, hash and size. Reuse the current 64 MiB package, 10,000
+file and 8 MiB per-file technical limits from spec/16. An archive artifact may hold
+the bounded whole zip; extracted document artifacts obey the per-file bound. Binary
+attachments and empty non-document files remain opaque source artifacts. Imported
+executor and attester files never become runtime executable bindings.
+
+`context_source_files.artifact_id` is null only when bytes were not retained, as in
+the legacy migration. Declared hash/size then remain claims from the original
+manifest, not proof that bytes were recovered. Later recovery creates a new source
+revision with verified bytes; it never fills or rewrites an old immutable row.
+
+Evidence always locates the source file that contains the assertion. Locator kinds
+are `document`, `bytes`, `lines` and `json_pointer`; exactly the corresponding
+coordinates are populated. Byte ranges are zero-based, end-exclusive over original
+bytes. Lines are one-based and inclusive. A locator must fit available bytes; when
+bytes are missing, its validity remains unknown and a diagnostic is required.
+An outbound URL or a scope description can be retained as `external_resource`;
+import does not fetch it or pretend that its contents were observed.
+
+Missing observed times, business-valid times, units, metric bindings or values stay
+null. Date-only source times retain their original representation in metadata and
+remain without an instant unless the source supplies an unambiguous timezone.
+Baselines distinguish `external_assertion` from `warehouse_observation`; imported
+benchmark values are not demo results, verified query receipts or current watermarks.
+An unbound baseline can be inspected but cannot be reused as a compatible measurement.
+
+## Authority, review and publication
+
+New sources use `team` or `tenant` scope. Team uploads are owned by an existing team;
+tenant-wide sources require a tenant administrator. ACL entries grant reads to
+current team members or exact current principals. They never grant stewardship.
+For new sources, an active ACL with no applicable entry is unreadable; a revoked source is
+unreadable regardless of historical release membership. Default team-source ACLs
+use the owning team and the existing team-read rules. Source ACL changes require
+current source-owner stewardship, with the existing administrator-default policy,
+and commit with an attributed audit event. Tenant-wide source ACL changes require
+a current tenant administrator. Current identity, tenant and realm checks always apply.
+
+Legacy sources use `legacy` scope and delegate publication visibility to the
+existing knowledge-package access path for the requested package digest while the
+latest canonical ACL is active. Revocation in the canonical ACL also denies legacy
+source materialization and evidence reads, including reads for pinned runs. Original
+snapshot bytes remain unchanged; a pin is a reference, not a lasting source grant.
+The initial legacy ACL adds no new read entries. A digest
+is not converted into a tenant-wide grant. Existing historical run reads continue
+to use their run reader and immutable pin; canonical adoption does not reinterpret
+migration 133 or invent a missing run pin.
+
+Context and artifact reads go through authorized source/evidence/release methods.
+A raw archive download requires access to the complete enclosed source set, not
+permission to read one member. A release read checks the current source permissions
+of its full requested dependency set before returning content. Index candidates
+are filtered before model context is assembled, never after generation.
+
+Candidates preserve their producing artifact and evidence. Imported `verified`
+signals are external assertions. Decisions are immutable `approved` or `rejected`,
+one terminal decision per exact candidate version/digest, with a nonempty reason.
+Decision submission checks current team stewardship and the latest proposed version.
+A new unreviewed candidate does not replace an already approved version. Deferral,
+information requests and corrective UI workflows remain #129 work; correction can
+create a new candidate version without erasing the previous decision.
+
+Publication checks current publisher stewardship, exact approved candidate versions,
+and current readable dependency closure under the tenant authority lock. A newer
+approval supersedes an older selection; an unreviewed newer draft does not. Members,
+provenance, release digest, head advance, metric bindings and audit commit atomically.
+The metric catalogue remains the execution-facing definition/calculation store.
+Imported candidates project their existing exact metric versions and attributable
+review into that catalogue at release publication; they do not establish a second
+independent approved-method pointer. The existing direct metric-review route must
+refuse candidate-bound imports and direct callers to the coordinated context review
+path. Otherwise it could activate an import before its release dependencies pass.
+Historical reads expose eligibility separately.
+
+Legacy adoption retains known package registration actor/time and observed layer
+bindings in revision metadata, distinct from the actual migration writer in audit
+fields. It keeps original publication facts in `knowledge_layers` and maps
+packages/nodes through `context_legacy_mappings`. It creates no context release,
+review decision, native metric approval or reviewed release head. Generic legacy
+concepts remain readable under the current authorization route with their missing
+evidence explicitly shown. A later reviewed release is a new attributed action.
+
+New source revisions and ACL versions allocate monotonic versions under the tenant
+lock; the highest version is current. Supersession points to an earlier version of
+the same identity. It records history, not priority between conflicting sources.
+ACL entries contain exactly one of `team_id` and `principal_id`; entries are unique
+within a version by that target, independent of their display ordinal. Revisions,
+ACL versions and other versioned bodies have unique scoped digests for retry
+recovery. Releases name one team, and their members and prior release must belong
+to that team. A release member's decision binds the same candidate version/digest
+and is approved. No partially assembled release is visible: deferred constraints
+and one transaction enforce closure, head generation and native metric binding.
+
+## Digest domains and idempotency
+
+Use the existing spec/03 NFC + safe-integer canonical JSON profile. Record digests
+hash the spec/03 envelope with `kind: context_record`, profile `nfc+intjson/v1`, and
+payload `{record_version:"phoenix-context/v1",kind,tenant_id,id,body}`. Register that
+new domain in the source contract and implementations before storing its digests.
+`kind` is the table name without `context_`; `id` is an object containing that table's
+identity key fields except the allocated version. `body` is the table's remaining
+columns, excluding `digest`, allocated `version`, generated FK columns and audit
+fields. Include immutable identity scope (`team_id`, source ID or relationship
+origin as applicable). Encode nullable fields explicitly. Timestamps normalize to
+UTC RFC3339 with microsecond precision before hashing. Reject non-exact instant
+conversion; keep source representations as metadata with diagnostics rather than
+silently rounding them. Version numbers on references
+and `supersedes_version` remain in the body; only the new row's allocated version is
+excluded. A repeated semantic body recovers the existing row and its audit actor/time.
+
+For aggregates, source revisions additionally include their path-sorted source-file
+rows; ACL versions include entries sorted by kind/ID without display ordinals;
+candidate versions include the sorted provenance evidence IDs and the immutable
+target digest; releases include their sorted complete member rows and provenance
+links. These arrays are explicit even when empty. Evidence IDs bind immutable,
+checked evidence digests. Construction of these aggregates and their rows is atomic.
+Server audit time is retained separately and does not turn an identical retry into
+a new version.
+Artifact hashes continue to hash raw bytes. Release member and provenance sets are
+sorted by typed scoped identity before hashing; ordinary source arrays preserve order.
+
+Human/generated proposals use server-created IDs and scoped idempotency records.
+Legacy IDs are deterministic: SHA-256 of `phoenix.context-legacy-id/v1\n` plus the
+canonical JSON array `[tenant_id, kind, package_digest, path]`, prefixed by `ctx_`.
+The empty path names the source; a node path names its concept. A search rebuild
+cannot change that mapping. Known legacy package digests and run-resolution digests
+are preserved under their original algorithms, not recalculated in the new domain.
+
+## Frozen migration fixture and acceptance
+
+`contracts/legacy-context-fixture.json` supplies a real legacy manifest shape, exact
+raw document bytes, an immutable run knowledge snapshot and expected original
+digests. One document's bytes are deliberately unavailable to migration. It includes
+two teams, a forbidden tenant, publication withdrawal, two conflicting proposed
+definitions, a changed effective date and a source revocation sequence.
+
+The migration must retain both versions and original pins; produce deterministic
+source/concept mappings; preserve the known registration actor/time; report absent
+original archive, source revision, verification and missing document bytes; and create
+no Phoenix review from source sign-offs. Repetition and index rebuild keep IDs stable.
+Current team/source withdrawal must deny new reads even when the old record is pinned.
+The fixture is a contract input until migration tests execute it against Postgres;
+validating its hashes alone is not migration acceptance. The platform fixture test
+checks the original algorithms before migration code is introduced.
+
+## Field constraints
+
+`source_kind` is `okf_zip`, `legacy_package` or `phoenix_draft` in this release.
+Team scope requires `team_id`; tenant scope requires it to be null. Legacy scope
+keeps the package's existing publication authority and does not infer a team from
+registration actor or bundle name. Paths are relative NFC POSIX paths: no absolute
+paths, empty components, `.`/`..`, NUL, backslashes or case-fold collisions within a
+revision. The importer checks archive traversal, symlinks and decompressed totals
+before committing any file; those are payload-safety checks, not business quotas.
+
+`metadata`, `population` and `external_assertion` are JSON objects. Diagnostics are
+arrays of `{code, severity, path, detail}` with nonempty code/detail, severity
+`info`, `warning` or `blocking`, and a relative path or explicit null. Loss codes in
+the migration fixture are stable contract values. `legacy_document_unavailable`
+names its missing path; the other legacy losses apply to the source revision.
+A source review date without an offset remains in raw metadata, never a fabricated
+`decided_at` instant.
+
+Baselines have `version=1`, unique `(tenant_id,baseline_id)`, and `value_type` of
+`integer`, `decimal`, `boolean`, `string` or `unknown`. Unknown requires a null
+value. Other values are exact strings checked against their declared type;
+booleans use `true`/`false`. Metric ID/version are both null or both set with an FK
+to the exact metric version. Period values retain source precision; a date-only
+period does not become an instant. Evidence/provenance is required for every
+baseline, and origin is exactly `external_assertion` or `warehouse_observation`.
+For `warehouse_observation`, all five query-reference fields are required. They
+bind an actual `(tenant_id,run_id,query_number,sequence,digest)` from
+`gateway_query_observations`; the result pointer identifies the exact scalar in
+its verified result. The observation must be a successful results receipt, and
+the persisted value must match that scalar with its declared type. Reads also
+require current run and warehouse-source access. External assertions have all five
+fields null; an imported job ID alone cannot establish a warehouse observation.
+A changed observation is a new baseline identity; changing method meaning creates
+a new metric version instead.
+
+Foreign references to decisions, candidate versions and metric versions include
+their digest where one is carried. Published metric bindings are unique per exact
+metric version and must correspond to the release's member and decision. All
+identity, source-revision, provenance and release dependency checks are enforced
+before publication, including source reads whose ACL changed after proposal.

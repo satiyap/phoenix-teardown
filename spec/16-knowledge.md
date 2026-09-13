@@ -549,12 +549,32 @@ public boundary, each with a control proving the test fails when its guard is re
 - **No freshness.** A `resource_descriptor` pins a contract; whether the system it
   describes is current is evidence gathered elsewhere (spike 04, finding 2).
 
+## Analytics-1 canonical context amendment
+
+Analytics-1 imports the entire customer OKF zip through Phoenix issue #125. The
+[frozen canonical record contract](context-records-v1.md) and
+[legacy migration fixture](contracts/legacy-context-fixture.json) define #124's
+remaining source, evidence, candidate and release records before migration code.
+This is an additive path over Postgres. Existing package digest and migration 133
+run-pin formats keep their current meaning. The file-package/runtime limitations
+above describe that legacy path; they do not prohibit provenance-bearing proposed
+context records in the new path.
+
+Phoenix may propose missing team pages and analysis/visual templates from source
+evidence and configured team defaults. Those are drafts for current stewards;
+unsupported facts stay missing, and generated text does not become a customer
+source or an approval. The analytics-1 import also supports proposed parameterized
+BigQuery SQL under #125's separate executable-calculation contract. Neither source
+sign-offs nor imported executors confer execution authority. The existing recipe
+profile below remains supported; it is not the whole selected analytics-1 scope.
+
 ## Analytics-1 metric catalogue baseline
 
-This additive baseline supports guided metric input for analytics-1 independently of the
-Confluence release. It does not migrate knowledge packages, reinterpret migration 133 pins,
-or convert imported review claims into Phoenix endorsement. The broader source/relationship
-model and current-bundle migration fixture remain #124 work before that adapter is built.
+This implemented catalogue is filled by the analytics-1 import rather than guided input
+for the first demo. It remains independent of the full Confluence release. It does not
+itself migrate knowledge packages, reinterpret migration 133 pins or convert imported
+review claims into Phoenix endorsement. The canonical amendment above freezes the
+remaining records and fixture before that migration is implemented.
 
 The following fields are frozen before implementing the new migration:
 

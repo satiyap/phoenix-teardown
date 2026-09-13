@@ -1,0 +1,480 @@
+{
+  "fixture_version": "legacy-context-fixture/v1",
+  "purpose": "Fixed test-only input for #124. Expected migration and current-access outcomes are acceptance requirements, not evidence of implemented migration.",
+  "tenants": [
+    {
+      "tenant_id": 101,
+      "realm_id": "fixture-realm",
+      "principals": [
+        "fixture-admin",
+        "alpha-reader",
+        "beta-reader"
+      ],
+      "teams": [
+        {
+          "team_id": "team-alpha",
+          "slug": "alpha",
+          "members": [
+            "alpha-reader"
+          ]
+        },
+        {
+          "team_id": "team-beta",
+          "slug": "beta",
+          "members": [
+            "beta-reader"
+          ]
+        }
+      ]
+    },
+    {
+      "tenant_id": 202,
+      "realm_id": "foreign-realm",
+      "principals": [
+        "foreign-reader"
+      ],
+      "teams": []
+    }
+  ],
+  "packages": [
+    {
+      "tenant_id": 101,
+      "registered_by": "fixture-admin",
+      "registered_at": "2026-08-02T09:00:00Z",
+      "manifest": {
+        "okf_version": "0.2",
+        "bundle_id": "fixture:legacy-analytics",
+        "digest": "e07db319f946b997ac2cab32e1e9ce221189e70dfd62df7a34968788e5dc061d",
+        "role_table": {
+          "glossary": [
+            "knowledge"
+          ],
+          "index": [
+            "knowledge"
+          ],
+          "metric": [
+            "knowledge"
+          ]
+        },
+        "nodes": [
+          {
+            "Path": "glossary/session.md",
+            "Digest": "f6f8d2157211ba52ed0465394ca3a073042bbde94367d4e5a1f084960e4c08ee",
+            "Type": "glossary",
+            "Roles": [
+              "knowledge"
+            ],
+            "Title": "Session",
+            "Skill": "",
+            "Links": null,
+            "Resources": null,
+            "Size": 64
+          },
+          {
+            "Path": "index.md",
+            "Digest": "e132b54c7d817de247c6dcbf8848f3d6e164906ac0735de12ef35f1640541524",
+            "Type": "index",
+            "Roles": [
+              "knowledge"
+            ],
+            "Title": "Analytics",
+            "Skill": "",
+            "Links": [
+              "metrics/mau.md",
+              "glossary/session.md"
+            ],
+            "Resources": null,
+            "Size": 103
+          },
+          {
+            "Path": "metrics/mau.md",
+            "Digest": "e5bda3d3d8ee4a2d14a3f10aebebda0cc3e9fd4ebad9f7b65b866a8a4ed8ade9",
+            "Type": "metric",
+            "Roles": [
+              "knowledge"
+            ],
+            "Title": "Monthly active users",
+            "Skill": "",
+            "Links": null,
+            "Resources": null,
+            "Size": 211
+          }
+        ],
+        "edges": [
+          {
+            "from": "index.md",
+            "to": "glossary/session.md",
+            "kind": "link"
+          },
+          {
+            "from": "index.md",
+            "to": "metrics/mau.md",
+            "kind": "link"
+          }
+        ]
+      }
+    },
+    {
+      "tenant_id": 101,
+      "registered_by": "fixture-admin",
+      "registered_at": "2026-08-02T09:01:00Z",
+      "manifest": {
+        "okf_version": "0.2",
+        "bundle_id": "fixture:other-team",
+        "digest": "49e515e2e27362b6743c070f036efbf3f1ef12f4cd97026f2d72be693f66b13a",
+        "role_table": {
+          "glossary": [
+            "knowledge"
+          ],
+          "index": [
+            "knowledge"
+          ],
+          "metric": [
+            "knowledge"
+          ]
+        },
+        "nodes": [
+          {
+            "Path": "glossary/session.md",
+            "Digest": "f6f8d2157211ba52ed0465394ca3a073042bbde94367d4e5a1f084960e4c08ee",
+            "Type": "glossary",
+            "Roles": [
+              "knowledge"
+            ],
+            "Title": "Session",
+            "Skill": "",
+            "Links": null,
+            "Resources": null,
+            "Size": 64
+          },
+          {
+            "Path": "index.md",
+            "Digest": "e132b54c7d817de247c6dcbf8848f3d6e164906ac0735de12ef35f1640541524",
+            "Type": "index",
+            "Roles": [
+              "knowledge"
+            ],
+            "Title": "Analytics",
+            "Skill": "",
+            "Links": [
+              "metrics/mau.md",
+              "glossary/session.md"
+            ],
+            "Resources": null,
+            "Size": 103
+          },
+          {
+            "Path": "metrics/mau.md",
+            "Digest": "e5bda3d3d8ee4a2d14a3f10aebebda0cc3e9fd4ebad9f7b65b866a8a4ed8ade9",
+            "Type": "metric",
+            "Roles": [
+              "knowledge"
+            ],
+            "Title": "Monthly active users",
+            "Skill": "",
+            "Links": null,
+            "Resources": null,
+            "Size": 211
+          }
+        ],
+        "edges": [
+          {
+            "from": "index.md",
+            "to": "glossary/session.md",
+            "kind": "link"
+          },
+          {
+            "from": "index.md",
+            "to": "metrics/mau.md",
+            "kind": "link"
+          }
+        ]
+      }
+    }
+  ],
+  "publications": [
+    {
+      "tenant_id": 101,
+      "layer": "team",
+      "scope_key": "alpha",
+      "package_digest": "e07db319f946b997ac2cab32e1e9ce221189e70dfd62df7a34968788e5dc061d",
+      "registered_by": "fixture-admin",
+      "registered_at": "2026-08-02T10:00:00Z"
+    },
+    {
+      "tenant_id": 101,
+      "layer": "team",
+      "scope_key": "beta",
+      "package_digest": "49e515e2e27362b6743c070f036efbf3f1ef12f4cd97026f2d72be693f66b13a",
+      "registered_by": "fixture-admin",
+      "registered_at": "2026-08-02T10:01:00Z"
+    }
+  ],
+  "retained_documents": {
+    "index.md": "---\ntype: index\n---\n# Analytics\n\n[Monthly active users](metrics/mau.md)\n[Session](glossary/session.md)\n",
+    "metrics/mau.md": "---\ntype: metric\nverified:\n  by: imported-reviewer\n  at: 2026-08-01\n---\n# Monthly active users\n\nDistinct accounts with at least one completed session in the calendar month.\n\nEffective from: 2026-07-01T00:00:00Z\n"
+  },
+  "unavailable_documents": [
+    "glossary/session.md"
+  ],
+  "run_pin": {
+    "captured_at": "2026-08-03T12:00:00Z",
+    "snapshot": {
+      "version": 1,
+      "tenant_id": 101,
+      "run_id": "legacy-run",
+      "agent_id": "legacy-agent",
+      "team_id": "team-alpha",
+      "definition_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "manifest": {
+        "okf_version": "1",
+        "bundle_id": "phoenix:run-knowledge-resolution",
+        "digest": "69fe706e52ce74274fdacb1304ec5bc8241db3e72ff85e48a2a1a90c73b1969c",
+        "role_table": {},
+        "nodes": [
+          {
+            "Path": "glossary/session.md",
+            "Digest": "f6f8d2157211ba52ed0465394ca3a073042bbde94367d4e5a1f084960e4c08ee",
+            "Type": "glossary",
+            "Roles": [
+              "knowledge"
+            ],
+            "Title": "Session",
+            "Skill": "",
+            "Links": null,
+            "Resources": null,
+            "Size": 64
+          },
+          {
+            "Path": "index.md",
+            "Digest": "e132b54c7d817de247c6dcbf8848f3d6e164906ac0735de12ef35f1640541524",
+            "Type": "index",
+            "Roles": [
+              "knowledge"
+            ],
+            "Title": "Analytics",
+            "Skill": "",
+            "Links": [
+              "metrics/mau.md",
+              "glossary/session.md"
+            ],
+            "Resources": null,
+            "Size": 103
+          },
+          {
+            "Path": "metrics/mau.md",
+            "Digest": "e5bda3d3d8ee4a2d14a3f10aebebda0cc3e9fd4ebad9f7b65b866a8a4ed8ade9",
+            "Type": "metric",
+            "Roles": [
+              "knowledge"
+            ],
+            "Title": "Monthly active users",
+            "Skill": "",
+            "Links": null,
+            "Resources": null,
+            "Size": 211
+          }
+        ],
+        "edges": [
+          {
+            "from": "index.md",
+            "to": "glossary/session.md",
+            "kind": "link"
+          },
+          {
+            "from": "index.md",
+            "to": "metrics/mau.md",
+            "kind": "link"
+          }
+        ]
+      },
+      "sources": {
+        "glossary/session.md": {
+          "layer": "team",
+          "scope_key": "alpha",
+          "package_digest": "e07db319f946b997ac2cab32e1e9ce221189e70dfd62df7a34968788e5dc061d",
+          "bundle_id": "fixture:legacy-analytics",
+          "publisher": "fixture-admin"
+        },
+        "index.md": {
+          "layer": "team",
+          "scope_key": "alpha",
+          "package_digest": "e07db319f946b997ac2cab32e1e9ce221189e70dfd62df7a34968788e5dc061d",
+          "bundle_id": "fixture:legacy-analytics",
+          "publisher": "fixture-admin"
+        },
+        "metrics/mau.md": {
+          "layer": "team",
+          "scope_key": "alpha",
+          "package_digest": "e07db319f946b997ac2cab32e1e9ce221189e70dfd62df7a34968788e5dc061d",
+          "bundle_id": "fixture:legacy-analytics",
+          "publisher": "fixture-admin"
+        }
+      }
+    },
+    "serialized_snapshot": "{\"version\":1,\"tenant_id\":101,\"run_id\":\"legacy-run\",\"agent_id\":\"legacy-agent\",\"team_id\":\"team-alpha\",\"definition_digest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"manifest\":{\"okf_version\":\"1\",\"bundle_id\":\"phoenix:run-knowledge-resolution\",\"digest\":\"69fe706e52ce74274fdacb1304ec5bc8241db3e72ff85e48a2a1a90c73b1969c\",\"role_table\":{},\"nodes\":[{\"Path\":\"glossary/session.md\",\"Digest\":\"f6f8d2157211ba52ed0465394ca3a073042bbde94367d4e5a1f084960e4c08ee\",\"Type\":\"glossary\",\"Roles\":[\"knowledge\"],\"Title\":\"Session\",\"Skill\":\"\",\"Links\":null,\"Resources\":null,\"Size\":64},{\"Path\":\"index.md\",\"Digest\":\"e132b54c7d817de247c6dcbf8848f3d6e164906ac0735de12ef35f1640541524\",\"Type\":\"index\",\"Roles\":[\"knowledge\"],\"Title\":\"Analytics\",\"Skill\":\"\",\"Links\":[\"metrics/mau.md\",\"glossary/session.md\"],\"Resources\":null,\"Size\":103},{\"Path\":\"metrics/mau.md\",\"Digest\":\"e5bda3d3d8ee4a2d14a3f10aebebda0cc3e9fd4ebad9f7b65b866a8a4ed8ade9\",\"Type\":\"metric\",\"Roles\":[\"knowledge\"],\"Title\":\"Monthly active users\",\"Skill\":\"\",\"Links\":null,\"Resources\":null,\"Size\":211}],\"edges\":[{\"from\":\"index.md\",\"to\":\"glossary/session.md\",\"kind\":\"link\"},{\"from\":\"index.md\",\"to\":\"metrics/mau.md\",\"kind\":\"link\"}]},\"sources\":{\"glossary/session.md\":{\"layer\":\"team\",\"scope_key\":\"alpha\",\"package_digest\":\"e07db319f946b997ac2cab32e1e9ce221189e70dfd62df7a34968788e5dc061d\",\"bundle_id\":\"fixture:legacy-analytics\",\"publisher\":\"fixture-admin\"},\"index.md\":{\"layer\":\"team\",\"scope_key\":\"alpha\",\"package_digest\":\"e07db319f946b997ac2cab32e1e9ce221189e70dfd62df7a34968788e5dc061d\",\"bundle_id\":\"fixture:legacy-analytics\",\"publisher\":\"fixture-admin\"},\"metrics/mau.md\":{\"layer\":\"team\",\"scope_key\":\"alpha\",\"package_digest\":\"e07db319f946b997ac2cab32e1e9ce221189e70dfd62df7a34968788e5dc061d\",\"bundle_id\":\"fixture:legacy-analytics\",\"publisher\":\"fixture-admin\"}}}",
+    "resolution_digest": "1dfaa403db710acfec3d12393e8aabc5e2e5eaf8f5b81eb20fce7a942b87c510",
+    "run_created_knowledge_resolution_digest": "1dfaa403db710acfec3d12393e8aabc5e2e5eaf8f5b81eb20fce7a942b87c510"
+  },
+  "expected_mappings": [
+    {
+      "tenant_id": 101,
+      "package_digest": "e07db319f946b997ac2cab32e1e9ce221189e70dfd62df7a34968788e5dc061d",
+      "source_id": "ctx_18a657612f269a9ccc47c7f29ddc3f0313d96979c15d6e278c0c62c100f4952f",
+      "source_version": 1,
+      "path": "glossary/session.md",
+      "concept_id": "ctx_75dc43b9e6faa511da84abcbf24fc34450ad22db1343c16561014991456a0e1a",
+      "concept_version": 1
+    },
+    {
+      "tenant_id": 101,
+      "package_digest": "e07db319f946b997ac2cab32e1e9ce221189e70dfd62df7a34968788e5dc061d",
+      "source_id": "ctx_18a657612f269a9ccc47c7f29ddc3f0313d96979c15d6e278c0c62c100f4952f",
+      "source_version": 1,
+      "path": "index.md",
+      "concept_id": "ctx_e44ce1aed0189e33570f3b22931f3f350bef4568390d9083e3796118a197abe3",
+      "concept_version": 1
+    },
+    {
+      "tenant_id": 101,
+      "package_digest": "e07db319f946b997ac2cab32e1e9ce221189e70dfd62df7a34968788e5dc061d",
+      "source_id": "ctx_18a657612f269a9ccc47c7f29ddc3f0313d96979c15d6e278c0c62c100f4952f",
+      "source_version": 1,
+      "path": "metrics/mau.md",
+      "concept_id": "ctx_3c67e0f2a17eb0223d21c7338ffab204f7719c234a6a8ad79e5af72a84bf25e8",
+      "concept_version": 1
+    },
+    {
+      "tenant_id": 101,
+      "package_digest": "49e515e2e27362b6743c070f036efbf3f1ef12f4cd97026f2d72be693f66b13a",
+      "source_id": "ctx_4587cf89e3050cb5029f4e43f70d6f9e7bdd0c8cc656d77d26fdd0b50927e5aa",
+      "source_version": 1,
+      "path": "glossary/session.md",
+      "concept_id": "ctx_23008db869504c2eb35f00d9b261dec01989b321a9bcf71631e417378f643d71",
+      "concept_version": 1
+    },
+    {
+      "tenant_id": 101,
+      "package_digest": "49e515e2e27362b6743c070f036efbf3f1ef12f4cd97026f2d72be693f66b13a",
+      "source_id": "ctx_4587cf89e3050cb5029f4e43f70d6f9e7bdd0c8cc656d77d26fdd0b50927e5aa",
+      "source_version": 1,
+      "path": "index.md",
+      "concept_id": "ctx_08db1f5dbb6059c35985456dc2839b77939cad7c7a6d66ce0b845975967134c2",
+      "concept_version": 1
+    },
+    {
+      "tenant_id": 101,
+      "package_digest": "49e515e2e27362b6743c070f036efbf3f1ef12f4cd97026f2d72be693f66b13a",
+      "source_id": "ctx_4587cf89e3050cb5029f4e43f70d6f9e7bdd0c8cc656d77d26fdd0b50927e5aa",
+      "source_version": 1,
+      "path": "metrics/mau.md",
+      "concept_id": "ctx_fb261690489642dc73e96732ac6f1614ace23af008713bae7037194aae656ad6",
+      "concept_version": 1
+    }
+  ],
+  "expected_loss_codes": [
+    "legacy_archive_unavailable",
+    "legacy_upstream_revision_unknown",
+    "legacy_source_updated_at_unknown",
+    "legacy_document_unavailable",
+    "legacy_external_review_unverified"
+  ],
+  "expected_phoenix_decisions": [],
+  "expected_reviewed_release_heads": [],
+  "canonical_follow_on": {
+    "source_id": "ctx_18a657612f269a9ccc47c7f29ddc3f0313d96979c15d6e278c0c62c100f4952f",
+    "concept_id": "ctx_3c67e0f2a17eb0223d21c7338ffab204f7719c234a6a8ad79e5af72a84bf25e8",
+    "proposals": [
+      {
+        "concept_version": 2,
+        "supersedes_version": 1,
+        "definition": "Distinct accounts with at least one completed session in the calendar month.",
+        "valid_from": "2026-08-01T00:00:00Z",
+        "observed_at": "2026-08-05T10:00:00Z",
+        "expected_state": "proposed"
+      },
+      {
+        "concept_version": 3,
+        "supersedes_version": 2,
+        "definition": "Distinct devices with at least one completed session in the calendar month.",
+        "valid_from": "2026-08-01T00:00:00Z",
+        "observed_at": "2026-08-06T10:00:00Z",
+        "expected_state": "proposed_conflict"
+      }
+    ],
+    "expected_preserved_versions": [
+      1,
+      2,
+      3
+    ],
+    "expected_automatic_approval": false
+  },
+  "access_sequence": [
+    {
+      "action": "read_legacy_source",
+      "tenant_id": 101,
+      "principal_id": "alpha-reader",
+      "package_digest": "e07db319f946b997ac2cab32e1e9ce221189e70dfd62df7a34968788e5dc061d",
+      "expected": "allowed"
+    },
+    {
+      "action": "read_legacy_source",
+      "tenant_id": 101,
+      "principal_id": "beta-reader",
+      "package_digest": "e07db319f946b997ac2cab32e1e9ce221189e70dfd62df7a34968788e5dc061d",
+      "expected": "denied"
+    },
+    {
+      "action": "read_legacy_source",
+      "tenant_id": 202,
+      "principal_id": "foreign-reader",
+      "package_digest": "e07db319f946b997ac2cab32e1e9ce221189e70dfd62df7a34968788e5dc061d",
+      "expected": "denied"
+    },
+    {
+      "action": "withdraw_publication",
+      "tenant_id": 101,
+      "layer": "team",
+      "scope_key": "alpha"
+    },
+    {
+      "action": "read_legacy_source",
+      "tenant_id": 101,
+      "principal_id": "alpha-reader",
+      "package_digest": "e07db319f946b997ac2cab32e1e9ce221189e70dfd62df7a34968788e5dc061d",
+      "expected": "denied"
+    },
+    {
+      "action": "restore_publication",
+      "tenant_id": 101,
+      "layer": "team",
+      "scope_key": "alpha",
+      "package_digest": "e07db319f946b997ac2cab32e1e9ce221189e70dfd62df7a34968788e5dc061d"
+    },
+    {
+      "action": "revoke_source",
+      "tenant_id": 101,
+      "source_id": "ctx_18a657612f269a9ccc47c7f29ddc3f0313d96979c15d6e278c0c62c100f4952f",
+      "reason": "Source withdrawn by its steward."
+    },
+    {
+      "action": "read_canonical_source",
+      "tenant_id": 101,
+      "principal_id": "alpha-reader",
+      "source_id": "ctx_18a657612f269a9ccc47c7f29ddc3f0313d96979c15d6e278c0c62c100f4952f",
+      "expected": "denied"
+    },
+    {
+      "action": "read_legacy_source",
+      "tenant_id": 101,
+      "principal_id": "beta-reader",
+      "package_digest": "49e515e2e27362b6743c070f036efbf3f1ef12f4cd97026f2d72be693f66b13a",
+      "expected": "allowed"
+    }
+  ],
+  "repetition": {
+    "migration_runs": 2,
+    "rebuild_search_index": true,
+    "expected": "same canonical IDs and original run pin; no invented bytes, source revision, decision or reviewed release"
+  }
+}
