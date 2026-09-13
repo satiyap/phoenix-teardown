@@ -527,6 +527,94 @@ components:
         decided_by:  { type: [string, 'null'], description: set from the TOKEN, never a body field }
         rationale:   { type: [string, 'null'] }
         expires_at:  { type: string, format: date-time }
+    AnalyticsTeamDefaults:
+      type: object
+      additionalProperties: false
+      required: [version, default_metric_id, default_breakdown, timezone, view, palette]
+      properties:
+        version: {type: string, enum: [analytics-team-defaults/v1]}
+        default_metric_id: {type: string, nullable: true, pattern: '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$'}
+        default_breakdown:
+          type: array
+          maxItems: 2
+          uniqueItems: true
+          items: {type: string, pattern: '^[A-Za-z_][A-Za-z0-9_]{0,127}$'}
+          description: Optional default dimensions, not a restriction on explicit reviewed dimensions.
+        timezone: {type: string, minLength: 1, maxLength: 200}
+        view: {type: string, enum: [chart, table]}
+        palette: {type: string, enum: [default, high_contrast]}
+      x-go-type: analytics.TeamDefaults
+      x-go-type-import: {name: analytics, path: github.com/satiyap/phoenix/internal/analytics}
+    AnalyticsTeamDefaultsRecord:
+      type: object
+      additionalProperties: false
+      required: [tenant_id, team_id, version, digest, body, created_by, created_realm_id, created_at, reason]
+      properties:
+        tenant_id: {type: integer, format: int64, minimum: 1}
+        team_id: {$ref: '#/components/schemas/WorkflowId'}
+        version: {type: integer, format: int64, minimum: 1, maximum: 9007199254740991}
+        digest: {type: string, pattern: '^[0-9a-f]{64}$'}
+        body: {$ref: '#/components/schemas/AnalyticsTeamDefaults'}
+        created_by: {$ref: '#/components/schemas/WorkflowId'}
+        created_realm_id: {type: string}
+        created_at: {type: string, format: date-time}
+        reason: {type: string}
+      x-go-type: analytics.TeamDefaultsRecord
+      x-go-type-import: {name: analytics, path: github.com/satiyap/phoenix/internal/analytics}
+    AnalyticsTeamDefaultsView:
+      type: object
+      additionalProperties: false
+      required: [defaults, can_edit, steward_policy]
+      properties:
+        defaults:
+          nullable: true
+          allOf:
+            - {$ref: '#/components/schemas/AnalyticsTeamDefaultsRecord'}
+        can_edit: {type: boolean}
+        steward_policy: {type: string, enum: [tenant_admin_default, team_stewards]}
+      x-go-type: analytics.TeamDefaultsView
+      x-go-type-import: {name: analytics, path: github.com/satiyap/phoenix/internal/analytics}
+    PersonalAnalyticsPreferences:
+      type: object
+      additionalProperties: false
+      required: [version, view, palette, default_team_id]
+      properties:
+        version: {type: string, enum: [analytics-personal-preferences/v1]}
+        view: {type: string, enum: [chart, table]}
+        palette: {type: string, enum: [default, high_contrast]}
+        default_team_id:
+          type: string
+          nullable: true
+          pattern: '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$'
+      x-go-type: analytics.PersonalPreferences
+      x-go-type-import: {name: analytics, path: github.com/satiyap/phoenix/internal/analytics}
+    PersonalAnalyticsPreferencesRecord:
+      type: object
+      additionalProperties: false
+      required: [tenant_id, principal_id, version, digest, body, created_realm_id, created_at]
+      properties:
+        tenant_id: {type: integer, format: int64, minimum: 1}
+        principal_id: {$ref: '#/components/schemas/WorkflowId'}
+        version: {type: integer, format: int64, minimum: 1, maximum: 9007199254740991}
+        digest: {type: string, pattern: '^[0-9a-f]{64}$'}
+        body: {$ref: '#/components/schemas/PersonalAnalyticsPreferences'}
+        created_realm_id: {type: string}
+        created_at: {type: string, format: date-time}
+      x-go-type: analytics.PersonalPreferencesRecord
+      x-go-type-import: {name: analytics, path: github.com/satiyap/phoenix/internal/analytics}
+    PersonalAnalyticsPreferencesView:
+      type: object
+      additionalProperties: false
+      required: [preference, effective, source]
+      properties:
+        preference:
+          nullable: true
+          allOf:
+            - {$ref: '#/components/schemas/PersonalAnalyticsPreferencesRecord'}
+        effective: {$ref: '#/components/schemas/PersonalAnalyticsPreferences'}
+        source: {type: string, enum: [platform, personal]}
+      x-go-type: analytics.PersonalPreferencesView
+      x-go-type-import: {name: analytics, path: github.com/satiyap/phoenix/internal/analytics}
     WorkflowId:
       type: string
       pattern: ^[A-Za-z0-9_./:-]{1,200}$
@@ -1259,6 +1347,7 @@ components:
       - query_limits
       - capability_id
       properties:
+        team_defaults: {$ref: '#/components/schemas/AnalyticsTeamDefaultsRecord'}
         version:
           type: string
           enum:
@@ -1376,13 +1465,36 @@ components:
       description: Immutable published values and exact scoped method/query provenance. Strings preserve numeric
         identity. Bucket observations are not evidence of complete ingestion; method review is not result
         endorsement. No as-of watermark is currently available.
+    AnalyticalDisplayReceipt:
+      type: object
+      additionalProperties: false
+      required: [version, tenant_id, run_id, principal_id, view, palette, source, preference_version, preference_digest, team_id, team_defaults_version, team_defaults_digest, digest, created_at]
+      properties:
+        version: {type: string, enum: [analytics-display/v1]}
+        tenant_id: {type: integer, format: int64, minimum: 1}
+        run_id: {$ref: '#/components/schemas/WorkflowId'}
+        principal_id: {$ref: '#/components/schemas/WorkflowId'}
+        view: {type: string, enum: [chart, table]}
+        palette: {type: string, enum: [default, high_contrast]}
+        source: {type: string, enum: [platform, team, personal]}
+        team_id: {type: string, nullable: true}
+        team_defaults_version: {type: integer, format: int64, minimum: 1, nullable: true}
+        team_defaults_digest: {type: string, pattern: '^[0-9a-f]{64}$', nullable: true}
+        preference_version: {type: integer, format: int64, minimum: 1, nullable: true}
+        preference_digest: {type: string, pattern: '^[0-9a-f]{64}$', nullable: true}
+        digest: {type: string, pattern: '^[0-9a-f]{64}$'}
+        created_at: {type: string, format: date-time}
+      x-go-type: analytics.DisplayReceipt
+      x-go-type-import: {name: analytics, path: github.com/satiyap/phoenix/internal/analytics}
     AnalyticalAnswerView:
       type: object
       additionalProperties: false
       required:
       - answer
       - current_method
+      - display
       properties:
+        display: {$ref: '#/components/schemas/AnalyticalDisplayReceipt'}
         answer:
           $ref: '#/components/schemas/AnalyticalAnswer'
         current_method:
@@ -5278,6 +5390,102 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SubmitWorkflow'
+  /v1/teams/{id}/analytics-defaults:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/WorkflowId'}
+    get:
+      tags: [analytics]
+      operationId: getAnalyticsTeamDefaults
+      security: [{orySession: []}]
+      responses:
+        '200':
+          description: Current defaults and the caller's current editing eligibility.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsTeamDefaultsView'}
+        '401': *id001
+        '403': *id001
+        '404': *id001
+        '503': *id001
+    put:
+      tags: [analytics]
+      operationId: putAnalyticsTeamDefaults
+      description: Current metric stewards edit defaults; the tenant administrator is the
+        default steward until explicit stewardship is configured. Defaults cannot change
+        reviewed metric meaning or impose an extra dimension restriction.
+      security: [{orySession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_version, defaults, reason]
+              properties:
+                expected_version: {type: integer, format: int64, minimum: 0, maximum: 9007199254740990}
+                defaults: {$ref: '#/components/schemas/AnalyticsTeamDefaults'}
+                reason: {type: string, minLength: 1, maxLength: 2000}
+      responses:
+        '200':
+          description: Persisted defaults or their unchanged conditional retry.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsTeamDefaultsView'}
+        '401': *id001
+        '403': *id001
+        '404': *id001
+        '409': *id001
+        '422': *id001
+        '503': *id001
+  /v1/me/analytics-preferences:
+    get:
+      tags: [analytics]
+      operationId: getPersonalAnalyticsPreferences
+      description: Read the current person's tenant-scoped analytics preferences. An absent
+        preference has an explicit platform fallback; it does not create a stored version.
+      security: [{orySession: []}]
+      responses:
+        '200':
+          description: Current personal analytics preferences and effective fallback.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PersonalAnalyticsPreferencesView'}
+        '401': *id001
+        '403': *id001
+        '503': *id001
+    put:
+      tags: [analytics]
+      operationId: putPersonalAnalyticsPreferences
+      description: Replace the current person's preferences under optimistic concurrency.
+        The optional default team must be currently readable; it grants no data authority.
+        Display settings cannot change metric definitions or calculation semantics.
+      security: [{orySession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_version, preference]
+              properties:
+                expected_version: {type: integer, format: int64, minimum: 0, maximum: 9007199254740990}
+                preference: {$ref: '#/components/schemas/PersonalAnalyticsPreferences'}
+      responses:
+        '200':
+          description: The persisted version, or its unchanged conditional retry.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PersonalAnalyticsPreferencesView'}
+        '401': *id001
+        '403': *id001
+        '409': *id001
+        '422': *id001
+        '503': *id001
   /v1/questions:
     post:
       tags: [analytics]

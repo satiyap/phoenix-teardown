@@ -239,6 +239,43 @@ It checks current run/source reader access and the original sealed input/result 
 A later approval changes eligibility without rewriting historical evidence; a newer draft does not.
 Unfinished runs return 409, inaccessible/missing runs return 404 and invalid provenance returns 503.
 
+### Analytical defaults and personal preferences
+
+```http
+GET /v1/me/analytics-preferences
+PUT /v1/me/analytics-preferences
+GET /v1/teams/{id}/analytics-defaults
+PUT /v1/teams/{id}/analytics-defaults
+```
+
+These settings require a current enrolled human, without requiring an execution capability.
+Personal preferences are scoped to the session tenant/principal and contain a nullable personal
+default team, chart/table view and accessible palette. A selected team must currently be readable;
+it grants no membership or source access. Team defaults contain a reviewed default metric, optional
+default breakdown, governed timezone and display defaults. Current team stewards edit them, with
+tenant-admin stewardship only until explicit stewards are configured. Readers receive current
+editing eligibility separately. A team profile cannot change the metric's governed timezone or
+invent supported dimensions. The demo imposes no additional team segment restriction.
+
+PUT requires expected_version; team edits also require an attributable reason. Each changed body
+creates an immutable scoped version and audit event. Identical retries recover the same version;
+stale conflicting edits return 409. Unknown or semantic override fields return 422. Personal
+reads/writes cannot target another principal. Team reads require current access, and team edits
+require current stewardship. These APIs do not confer calculation approval.
+
+Question admission captures readable team profiles and the personal default-team reference.
+Explicit metric requests and a previous follow-up metric take precedence over the selected team's
+default. An unavailable default team does not block arbitrary intake. The analytical successor
+pins the original selected team profile, so later preference/profile edits cannot rewrite its
+stored defaults; current metric/source authorization remains required.
+
+The analytical answer read returns a separate immutable display receipt for the current viewer:
+platform defaults, then the answer's captured team display, then the viewer's current personal
+display. It records the effective scoped profile versions/digests. Private default-team settings
+are not included in the shared answer. Numeric values and query provenance remain unchanged when
+two viewers apply different displays. The receipt is recorded inside the current reader/source
+transaction. Shared reports require their own explicit audience profile.
+
 ### Typed workflows
 
 ```http
