@@ -568,6 +568,7 @@ retention reports do not silently perform deletions.
 ```http
 GET /v1/tenants
 GET /v1/tenants/{id}/provisioning
+GET /v1/tenants/{id}/capabilities
 ```
 
 These require an explicit live Phoenix operator grant in the operator realm.
@@ -575,6 +576,10 @@ A customer tenant administrator cannot enumerate the platform directory or use
 the provisioning path to cross the tenant boundary. An admin bearer alone is
 not operator authority; the contract declares the Ory credential and the distinct
 `platform-operator` requirement.
+
+The capabilities response keeps desired profile separate from observed evidence. It
+reports the server-computed admission result against the current configuration and
+expiry; an unobserved capability is distinct from an observed unconfigured one.
 
 ### Onboarding evidence
 
