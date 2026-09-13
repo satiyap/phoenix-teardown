@@ -227,7 +227,8 @@
         "workflow_type": {
           "enum": [
             "text-review/v1",
-            "analytics-query/v1"
+            "analytics-query/v1",
+            "analytics-question/v1"
           ]
         },
         "engine": {
@@ -270,6 +271,17 @@
           },
           "minItems": 0,
           "maxItems": 16
+        },
+        "context_team_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true,
+          "maxItems": 256
+        },
+        "previous_analysis_id": {
+          "$ref": "#/$defs/id"
         }
       },
       "required": [
@@ -330,6 +342,32 @@
                     "const": "application/json"
                   }
                 }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "workflow_type": {
+                "const": "analytics-question/v1"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "capability_ids": {
+                "maxItems": 0
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "context_team_ids": {
+                "maxItems": 0
+              },
+              "previous_analysis_id": {
+                "maxLength": 0
               }
             }
           }

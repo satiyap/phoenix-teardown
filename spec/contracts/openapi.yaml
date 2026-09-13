@@ -648,6 +648,14 @@ components:
     WorkflowRun:
       type: object
       properties:
+        previous_analysis_id:
+          $ref: '#/components/schemas/WorkflowId'
+        context_team_ids:
+          type: array
+          maxItems: 256
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/WorkflowId'
         kind:
           type: string
           enum:
@@ -667,6 +675,7 @@ components:
           enum:
           - text-review/v1
           - analytics-query/v1
+          - analytics-question/v1
         engine:
           type: string
           enum:
@@ -1380,6 +1389,75 @@ components:
           type: boolean
           description: "Whether the published method remains the metric\u2019s current approved version. This\
             \ does not rewrite historical review or establish freshness."
+    SubmitQuestion:
+      type: object
+      additionalProperties: false
+      required: [question]
+      properties:
+        previous_analysis_id:
+          $ref: '#/components/schemas/WorkflowId'
+        question: {type: string, minLength: 1, maxLength: 1048576}
+        timeout_seconds: {type: integer, minimum: 1, maximum: 3600, default: 3600}
+    QuestionAcknowledgement:
+      type: object
+      additionalProperties: false
+      required: [run_id, workflow_type, input]
+      properties:
+        run_id: {$ref: '#/components/schemas/WorkflowId'}
+        workflow_type: {type: string, enum: [analytics-question/v1]}
+        input: {$ref: '#/components/schemas/WorkflowArtifactRef'}
+    ResolvedQuestion:
+      type: object
+      additionalProperties: false
+      required: [status, suggestions]
+      properties:
+        status: {type: string, enum: [resolved, clarification, not_onboarded, not_reviewed, unsupported]}
+        metric_id: {$ref: '#/components/schemas/WorkflowId'}
+        request: {$ref: '#/components/schemas/AnalyticalRequest'}
+        missing: {type: string, enum: [metric, period, grain, breakdown, filter]}
+        term: {type: string}
+        suggestions:
+          type: array
+          maxItems: 8
+          items: {$ref: '#/components/schemas/WorkflowId'}
+      x-go-type: analytics.ResolvedQuestion
+      x-go-type-import:
+        path: github.com/satiyap/phoenix/internal/analytics
+        name: analytics
+    QuestionClarification:
+      type: object
+      additionalProperties: false
+      required: [input_id, question, artifact, state]
+      properties:
+        input_id: {$ref: '#/components/schemas/WorkflowId'}
+        question: {type: string}
+        artifact: {$ref: '#/components/schemas/WorkflowArtifactRef'}
+        state: {type: string, enum: [pending, answered, expired, superseded]}
+        answer: {type: string}
+        answered_by: {$ref: '#/components/schemas/WorkflowId'}
+        answered_at: {type: string, format: date-time}
+    QuestionView:
+      type: object
+      additionalProperties: false
+      required: [run_id, question, state]
+      properties:
+        run_id: {$ref: '#/components/schemas/WorkflowId'}
+        question: {type: string}
+        state: {type: string, enum: [queued, running, waiting_input, cancelling, succeeded, failed, cancelled, expired, indeterminate, incompatible]}
+        resolution: {$ref: '#/components/schemas/ResolvedQuestion'}
+        metric: {$ref: '#/components/schemas/MetricRecord'}
+        clarification: {$ref: '#/components/schemas/QuestionClarification'}
+        next_run_id: {$ref: '#/components/schemas/WorkflowId'}
+        next_workflow_type: {type: string, enum: [analytics-question/v1, analytics-query/v1]}
+        error_code: {type: string}
+    ReplyToQuestion:
+      type: object
+      additionalProperties: false
+      required: [input_id, artifact, answer]
+      properties:
+        input_id: {$ref: '#/components/schemas/WorkflowId'}
+        artifact: {$ref: '#/components/schemas/WorkflowArtifactRef'}
+        answer: {type: string, minLength: 1, maxLength: 4096}
     SubmitAnalysis:
       type: object
       additionalProperties: false
@@ -5200,6 +5278,102 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SubmitWorkflow'
+  /v1/questions:
+    post:
+      tags: [analytics]
+      operationId: submitQuestion
+      description: Any signed-in tenant member may ask any question without selecting a team,
+        metric or agent. Phoenix pins current readable context and the reference clock atomically
+        with admission. Unknown or unsupported questions are outcomes, not intake restrictions.
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 200}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubmitQuestion'}
+      responses:
+        '201':
+          description: Stable acknowledgement of the admitted question.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QuestionAcknowledgement'}
+        '401': *id001
+        '403': *id001
+        '404': *id001
+        '409': *id001
+        '422': *id001
+        '503': *id001
+  /v1/questions/{id}:
+    get:
+      tags: [analytics]
+      operationId: getQuestion
+      description: Read a question, its exact resolution, attributed clarification and successor
+        under current identity/context access. Successors are separate immutable question or
+        analytical runs; an analytical answer still requires current source access.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/WorkflowId'}
+      responses:
+        '200':
+          description: Current question progress.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QuestionView'}
+        '401': *id001
+        '403': *id001
+        '404': *id001
+        '409': *id001
+        '503': *id001
+  /v1/questions/{id}/reply:
+    post:
+      tags: [analytics]
+      operationId: replyToQuestion
+      description: The current initiating person answers the exact persisted clarification.
+        Duplicate, stale, expired and cancelled requests are refused. The runtime reloads the
+        durable reply; the caller cannot author a resolution or analytical execution parameters.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/WorkflowId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReplyToQuestion'}
+      responses:
+        '204': {description: Attributed reply recorded.}
+        '401': *id001
+        '403': *id001
+        '404': *id001
+        '409': *id001
+        '422': *id001
+        '503': *id001
+  /v1/questions/{id}/cancel:
+    post:
+      tags: [analytics]
+      operationId: cancelQuestion
+      description: Stop the current initiating person's question and follow its actual immutable
+        successors to stop the active clarification or analytical run. Cancellation needs current
+        identity, not a working model, source credential or retained context-team membership.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/WorkflowId'}
+      responses:
+        '204': {description: Cancellation recorded or the chain already finished.}
+        '401': *id001
+        '403': *id001
+        '404': *id001
+        '409': *id001
+        '503': *id001
   /v1/analyses/{id}:
     get:
       tags:

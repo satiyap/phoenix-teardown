@@ -681,3 +681,53 @@ before commit cannot produce a new publication. Public analytical submission mus
 resolve and pin the actual reviewed metric and source grant; merely accepting an authored
 review record in JSON is not authorization. `POST /v1/analyses` supplies that analytical admission boundary. The text-review
 submission route remains scoped to text-review.
+
+
+### Question-resolution profile
+
+`analytics-question/v1` is a platform-owned reasoning profile over an immutable JSON question,
+reference clock and server-read context. Asking does not require a selected team or known metric.
+Question records may have no owning team; their `context_team_ids` name every team represented in
+the pinned context and must remain currently readable for reasoning or artifact access. They grant
+no warehouse capability. The human tenant identity, attempt fence and model route remain required.
+The text-review profile and analytical query profile retain their existing authority boundaries.
+
+The private model proposes only a catalogue metric ID and supported family/grain/period/dimensions/
+filters, or a clarification, not-onboarded or unsupported outcome. It cannot author SQL, scope,
+review, model configuration or answer values. The server validates actual context membership and
+review and resolves relative periods from the pinned clock in the approved calculation timezone.
+Unknown questions and metrics are accepted as questions; inability to execute is an outcome, not
+an intake restriction. Clarification is attributed human input, not metric approval. Question
+resolution grants no analytical execution authority; actual query admission must recheck current
+metric and source records atomically.
+
+`POST /v1/questions` admits a human question under actor-scoped idempotency. Its resolution is a
+fenced immutable workflow output. `GET /v1/questions/{id}` reports progress, the selected metric,
+exact clarification reference and any successor. `POST /v1/questions/{id}/reply` requires the
+initiating person's current session and exact input/artifact reference. Ledgered `human_inputs`
+retain authenticated attribution; the generic human-input reply path cannot bypass this binding.
+Duplicate, stale, expired and cancelled replies are refused.
+
+An optional `previous_analysis_id` identifies a published analytical run in the same tenant.
+Admission reads that publication with current human/team/source authority and pins its reference
+in the descriptor. The question input carries only its metric identity and request parameters;
+previous numeric results and warehouse capabilities do not become model context. The private runner
+and model gateway require the input reference to match the descriptor. Current access to that prior
+publication remains necessary for reasoning, artifact reads and admission replay. Clarification
+retains the reference and parameters. A period follow-up reuses the unchanged reviewed method
+without a new review, while a changed topic can select a different current catalogue metric.
+
+A durable per-workflow timer reloads replies after reconnect, including replies recorded while
+execution is offline. Clarification continues as a separate finite question run with immutable
+reply history and freshly readable context, preserving the reference clock and overall deadline.
+A changed approval requires resolution against the current meaning. Analytical handoff checks the
+current metric/source in the same transaction that commits parent publication, the successor and
+its start intent. Replay recovers that publication without admitting another successor.
+
+`POST /v1/questions/{id}/cancel` follows actual immutable successors under the tenant authority
+lock and stops the active question or analytical run. Current identity is required; model/source
+availability and retained context-team membership are not required to stop one's own chain.
+Workflow history carries scoped references and coarse state, not question/context/reply content.
+The shared application startup wires the profile. Local acceptance uses real PostgreSQL, private
+Python processes and engine/worker restart with mocked provider/warehouse responses. Ask UI and
+deployed/live acceptance remain separate requirements.

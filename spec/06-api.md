@@ -194,6 +194,10 @@ those are worker- and system-only, and the absence of a route is the enforcement
 ### Resolved analytical requests
 
 ```http
+POST /v1/questions
+GET /v1/questions/{id}
+POST /v1/questions/{id}/reply
+POST /v1/questions/{id}/cancel
 POST /v1/analyses
 GET /v1/analyses/{id}
 ```
