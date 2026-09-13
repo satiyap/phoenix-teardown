@@ -130,6 +130,24 @@ bytes are missing, its validity remains unknown and a diagnostic is required.
 An outbound URL or a scope description can be retained as `external_resource`;
 import does not fetch it or pretend that its contents were observed.
 
+Line locators split on LF and retain original CR/LF bytes. A final LF terminates
+its line; it does not invent another empty line. Empty documents have no line 1.
+JSON pointers use the string form of [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901.html),
+with exact Unicode key matching, strict escapes and existing zero-based array
+positions. URI fragments and pointers containing NUL are not accepted by this
+storage interface; the original content remains citable through document/byte
+locators. Ambiguous JSON, missing values and out-of-range coordinates are errors.
+JSON quotes preserve the selected value's original numeric spelling and internal
+whitespace; enclosing JSON whitespace is excluded. Document quotes include all bytes.
+
+For retained bytes, the writer derives `quote_sha256` from the selected bytes and
+refuses a supplied hash that disagrees. Missing bytes leave that hash unknown on
+new evidence; a hash claim cannot create an observed quote. Read results expose
+`locator_status: matched` or `unavailable`, with an explicit loss diagnostic when
+unavailable. A matched locator is not claim verification, imported endorsement or
+Phoenix approval. Every read rechecks current source access before returning the
+record, quote or a record-specific integrity/conflict error.
+
 Missing observed times, business-valid times, units, metric bindings or values stay
 null. Date-only source times retain their original representation in metadata and
 remain without an instant unless the source supplies an unambiguous timezone.
@@ -197,9 +215,12 @@ New source revisions and ACL versions allocate monotonic versions under the tena
 lock; the highest version is current. Supersession points to an earlier version of
 the same identity. It records history, not priority between conflicting sources.
 ACL entries contain exactly one of `team_id` and `principal_id`; entries are unique
-within a version by that target, independent of their display ordinal. Revisions,
-ACL versions and other versioned bodies have unique scoped digests for retry
-recovery. Releases name one team, and their members and prior release must belong
+within a version by that target, independent of their display ordinal. Source revisions and candidate bodies have unique scoped digests for retry
+recovery. ACLs may repeat an earlier content digest after revocation/restoration;
+the expected current version identifies the transition and its retry. Identical
+current ACL content is a no-op, while restoring earlier content creates a new
+immutable version. Digest equality alone must never select a historical ACL as
+current. Releases name one team, and their members and prior release must belong
 to that team. A release member's decision binds the same candidate version/digest
 and is approved. No partially assembled release is visible: deferred constraints
 and one transaction enforce closure, head generation and native metric binding.
@@ -213,7 +234,12 @@ new domain in the source contract and implementations before storing its digests
 `kind` is the table name without `context_`; `id` is an object containing that table's
 identity key fields except the allocated version. `body` is the table's remaining
 columns, excluding `digest`, allocated `version`, generated FK columns and audit
-fields. Include immutable identity scope (`team_id`, source ID or relationship
+fields. Evidence's `json_pointer` and `external_resource`, and relationships'
+`target_locator`, digest values are null
+when absent, otherwise `{utf8_base64: <base64 of the exact UTF-8 locator>}`. Their
+stored/public fields remain strings. This preserves exact selectors and opaque
+resources through the NFC canonicalization profile; normalizing a JSON selector
+could collapse distinct source keys. Include immutable identity scope (`team_id`, source ID or relationship
 origin as applicable). Encode nullable fields explicitly. Timestamps normalize to
 UTC RFC3339 with microsecond precision before hashing. Reject non-exact instant
 conversion; keep source representations as metadata with diagnostics rather than
@@ -235,7 +261,9 @@ sorted by typed scoped identity before hashing; ordinary source arrays preserve 
 Human/generated proposals use server-created IDs and scoped idempotency records.
 Legacy IDs are deterministic: SHA-256 of `phoenix.context-legacy-id/v1\n` plus the
 canonical JSON array `[tenant_id, kind, package_digest, path]`, prefixed by `ctx_`.
-The empty path names the source; a node path names its concept. A search rebuild
+The empty path names the source; a node path names its concept.
+For a legacy relationship, the path argument is the canonical JSON array
+`[from_path,to_path,legacy_edge_kind]` serialized as a string. A search rebuild
 cannot change that mapping. Known legacy package digests and run-resolution digests
 are preserved under their original algorithms, not recalculated in the new domain.
 

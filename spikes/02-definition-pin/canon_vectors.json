@@ -213,6 +213,90 @@
       },
       "digest": "0d48f886c1426e8a049f52bd19d7da9da5b99ca35929c5b1c523a70cae1a7ff9",
       "note": "a valid surrogate pair as a KEY is accepted"
+    },
+    {
+      "n": 22,
+      "kind": "context_record",
+      "payload": {
+        "record_version": "phoenix-context/v1",
+        "kind": "source_acl_versions",
+        "tenant_id": 1,
+        "id": {
+          "source_id": "source"
+        },
+        "body": {
+          "state": "active",
+          "reason": "Team readership.",
+          "entries": [
+            {
+              "team_id": "team",
+              "principal_id": null
+            }
+          ]
+        }
+      },
+      "digest": "98c2c3d4d1d0a2c970827ab4a62735dbbad0cb281985de86c7fc99712a1917be",
+      "note": "tenant-scoped source ACL content; version/audit identify transitions separately"
+    },
+    {
+      "n": 23,
+      "kind": "context_record",
+      "payload": {
+        "record_version": "phoenix-context/v1",
+        "kind": "evidence",
+        "tenant_id": 1,
+        "id": {
+          "evidence_id": "evidence"
+        },
+        "body": {
+          "source_id": "source",
+          "source_version": 1,
+          "path": "record.json",
+          "locator_kind": "json_pointer",
+          "byte_start": null,
+          "byte_end": null,
+          "line_start": null,
+          "line_end": null,
+          "json_pointer": {
+            "utf8_base64": "L2NhZsOp"
+          },
+          "quote_sha256": "7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451",
+          "external_resource": null,
+          "external_assertion": null
+        }
+      },
+      "digest": "1d2a8012c972f1b54b71638219227fda2d17815b81739ea6cfc275566cbeea38",
+      "note": "exact NFC JSON selector /café; source bytes are not normalized"
+    },
+    {
+      "n": 24,
+      "kind": "context_record",
+      "payload": {
+        "record_version": "phoenix-context/v1",
+        "kind": "evidence",
+        "tenant_id": 1,
+        "id": {
+          "evidence_id": "evidence"
+        },
+        "body": {
+          "source_id": "source",
+          "source_version": 1,
+          "path": "record.json",
+          "locator_kind": "json_pointer",
+          "byte_start": null,
+          "byte_end": null,
+          "line_start": null,
+          "line_end": null,
+          "json_pointer": {
+            "utf8_base64": "L2NhZmXMgQ=="
+          },
+          "quote_sha256": "7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451",
+          "external_resource": null,
+          "external_assertion": null
+        }
+      },
+      "digest": "eee5937e0c4abf6a812145853b9fdc339ec5471df7b73c07a3c498b8cdab862f",
+      "note": "exact NFD JSON selector: MUST DIFFER from #23 even for the same selected bytes"
     }
   ],
   "reject": [
