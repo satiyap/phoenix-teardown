@@ -5,6 +5,12 @@ record model before its migrations. It specifies required behavior, not complete
 implementation. The metric catalogue and migration 133 remain authoritative for
 their existing records.
 
+The [base-calculation and derivation contract](analytics-derivation-v1.md) extends
+metric/computation candidates to exact proposed base SQL, approved dimensions and
+values, time/grain rules and additivity. Candidate decisions bind that entire metric
+version. Generated analysis SQL is a workflow proposal, not a new canonical approval;
+its deterministic assessment and any later human endorsement retain separate evidence.
+
 ## Storage and identity
 
 Canonical records live in the context slice's Postgres store. Payloads reuse the

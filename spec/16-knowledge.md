@@ -565,10 +565,12 @@ context records in the new path.
 Phoenix may propose missing team pages and analysis/visual templates from source
 evidence and configured team defaults. Those are drafts for current stewards;
 unsupported facts stay missing, and generated text does not become a customer
-source or an approval. The analytics-1 import also supports proposed parameterized
-BigQuery SQL under #125's separate executable-calculation contract. Neither source
-sign-offs nor imported executors confer execution authority. The existing recipe
-profile below remains supported; it is not the whole selected analytics-1 scope.
+source or an approval. The analytics-1 import proposes base calculations, dimensions,
+allowed values and additivity under [analytics-derivation/v1](analytics-derivation-v1.md).
+Stewards approve the exact base; the analysis agent derives SQL and a deterministic
+checker records its assessment. Imported SQL is not executed as-is, and source
+sign-offs or imported executors confer no authority. The existing recipe profile
+below retains its original meaning; it is not the revised analytics-1 boundary.
 
 ## Analytics-1 metric catalogue baseline
 
@@ -612,8 +614,9 @@ is checked under the same tenant-first locking order as withdrawal. Mutations an
 records commit together. Service credentials and platform operator grants alone do not confer
 metric approval or customer-context access.
 
-A calculation is stored as context, not executed as supplied SQL. The analytics compiler
-admits only its supported typed recipe and source binding. Historical versions remain
+A calculation is stored as context, not executed as supplied SQL. The existing v1
+compiler admits its typed recipe and source binding. The new base/derivation contract
+adds agent-authored analyses with independent deterministic checking. Historical versions remain
 addressable by stable metric ID and version after a name or definition changes. The current
 approved version and newest candidate are reported separately. A draft never inherits an old
 version's approval, and an old review cannot overwrite a newer candidate or approved release.

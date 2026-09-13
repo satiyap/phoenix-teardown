@@ -114,14 +114,17 @@ a reviewed release whose dependency closure is complete.
 
 ## Computation activation
 
-Archive parsing and extraction never execute SQL. A BigQuery computation must have
-an exact canonical metric version, a typed declared parameter contract, resolved
-current connection/source bindings, and read-only validation before steward
-approval can make it executable. The approved computation's SQL bytes and parameter
-contract are pinned together. Parameter values are bound through the gateway;
-identifiers, statements and undeclared text cannot be substituted as parameters.
-The executable `bigquery.sql/v1` field contract is a separate required freeze before
-that compiler is implemented. Existing `bigquery.recipe/v1` remains supported.
+Archive parsing and extraction never execute SQL. The 14 September 2026 decision
+supersedes executing imported parameterized SQL as-is. Imported computations,
+conventions and pitfalls become proposed base calculations and dimension/value rules
+under [analytics-derivation/v1](analytics-derivation-v1.md). A named current steward
+approves the exact definition, base calculation and allowed derivations. The agent
+then proposes each analysis's SQL; a deterministic checker records Verified, Pending
+verification with its exact difference, or Failed with its broken rule. Imported
+sign-offs, executor/attester code and model judgements confer no Phoenix approval.
+Current source authority and read-only execution remain separate. Existing recipe
+versions keep their original approval scope; the unimplemented `bigquery.sql/v1`
+pass-through profile is superseded and must not become the import execution path.
 
 The sample's `<home_cc>` and `<home_country>` stay unresolved required inputs. A
 missing BigQuery MAU method is proposed from its documented definition/method and
