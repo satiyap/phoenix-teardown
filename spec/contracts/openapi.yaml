@@ -513,8 +513,10 @@ components:
         run_id:                   { type: string }
         team_id: { type: string, nullable: true, description: 'Immutable team binding; absent for unreconciled historical or unscoped machine runs.' }
         state:                    { $ref: '#/components/schemas/RunState' }
-        agent_id:                 { type: string }
-        pinned_definition_digest: { type: string }
+        agent_id:                 { type: [string, 'null'], description: "Null for platform-owned typed workflows." }
+        pinned_definition_digest: { type: [string, 'null'], description: "Legacy definition pin; typed workflows use their immutable descriptor." }
+        execution_owner:          { type: string, enum: [substrate, temporal] }
+        workflow_type:            { type: string }
         current_epoch:            { type: integer, minimum: 0 }
         error_code:               { type: [string, 'null'] }
     RunEvent:
@@ -541,6 +543,426 @@ components:
         decided_by:  { type: [string, 'null'], description: set from the TOKEN, never a body field }
         rationale:   { type: [string, 'null'] }
         expires_at:  { type: string, format: date-time }
+    WorkflowId:
+      type: string
+      pattern: ^[A-Za-z0-9_./:-]{1,200}$
+    WorkflowHash:
+      type: string
+      pattern: ^[0-9a-f]{64}$
+    WorkflowTime:
+      type: string
+      format: date-time
+    WorkflowArtifactRef:
+      type: object
+      properties:
+        version:
+          type: string
+          enum:
+          - artifact-ref/v1
+        tenant_id:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        run_id:
+          $ref: '#/components/schemas/WorkflowId'
+        artifact_id:
+          $ref: '#/components/schemas/WorkflowId'
+        sha256:
+          $ref: '#/components/schemas/WorkflowHash'
+        size_bytes:
+          type: integer
+          minimum: 1
+          maximum: 5242880
+        media_type:
+          type: string
+          enum:
+          - text/plain; charset=utf-8
+          - application/json
+      required:
+      - version
+      - tenant_id
+      - run_id
+      - artifact_id
+      - sha256
+      - size_bytes
+      - media_type
+      additionalProperties: false
+      x-go-type: workflowcontract.ArtifactRef
+      x-go-type-import:
+        path: github.com/satiyap/phoenix/internal/workflowcontract
+        name: workflowcontract
+    WorkflowLimits:
+      type: object
+      properties:
+        input_bytes:
+          type: integer
+          minimum: 1
+          maximum: 1048576
+        rounds:
+          type: integer
+          minimum: 1
+          maximum: 3
+        attempts_per_step:
+          type: integer
+          minimum: 1
+          maximum: 3
+        review_waits:
+          type: integer
+          enum:
+          - 1
+        tool_calls:
+          type: integer
+          minimum: 0
+          maximum: 3
+        output_tokens:
+          type: integer
+          minimum: 1
+          maximum: 8192
+        usd_nanos:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        billed_bytes:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+      - input_bytes
+      - rounds
+      - attempts_per_step
+      - review_waits
+      - tool_calls
+      - output_tokens
+      - usd_nanos
+      - billed_bytes
+      additionalProperties: false
+    WorkflowUsage:
+      type: object
+      properties:
+        input_tokens:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 9007199254740991
+        output_tokens:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 9007199254740991
+        billed_bytes:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 9007199254740991
+        usd_nanos:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+      - input_tokens
+      - output_tokens
+      - billed_bytes
+      - usd_nanos
+      additionalProperties: false
+    WorkflowRun:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - run
+        version:
+          type: string
+          enum:
+          - harness-run/v1
+        tenant_id:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        run_id:
+          $ref: '#/components/schemas/WorkflowId'
+        workflow_type:
+          type: string
+          enum:
+          - text-review/v1
+        engine:
+          type: string
+          enum:
+          - temporal
+        state:
+          type: string
+          enum:
+          - queued
+          - running
+          - waiting_input
+          - succeeded
+          - failed
+          - cancelled
+          - indeterminate
+          - cancelling
+          - expired
+          - incompatible
+        input:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        deadline:
+          $ref: '#/components/schemas/WorkflowTime'
+        provider:
+          type: string
+          enum:
+          - openrouter
+        model:
+          type: string
+          enum:
+          - anthropic/claude-opus-5
+        limits:
+          $ref: '#/components/schemas/WorkflowLimits'
+        capability_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowId'
+          minItems: 0
+          maxItems: 16
+      required:
+      - kind
+      - version
+      - tenant_id
+      - run_id
+      - workflow_type
+      - engine
+      - state
+      - input
+      - deadline
+      - provider
+      - model
+      - limits
+      - capability_ids
+      additionalProperties: false
+      x-go-type: workflowcontract.Run
+      x-go-type-import:
+        path: github.com/satiyap/phoenix/internal/workflowcontract
+        name: workflowcontract
+    WorkflowDecision:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - decision
+        version:
+          type: string
+          enum:
+          - harness-decision/v1
+        tenant_id:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        run_id:
+          $ref: '#/components/schemas/WorkflowId'
+        request_id:
+          $ref: '#/components/schemas/WorkflowId'
+        artifact:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        status:
+          type: string
+          enum:
+          - pending
+          - approved
+          - rejected
+          - expired
+          - superseded
+        expires_at:
+          $ref: '#/components/schemas/WorkflowTime'
+        decided_by:
+          type: [string, "null"]
+          pattern: ^[A-Za-z0-9_./:-]{1,200}$
+        decided_at:
+          type: [string, "null"]
+          format: date-time
+      required:
+      - kind
+      - version
+      - tenant_id
+      - run_id
+      - request_id
+      - artifact
+      - status
+      - expires_at
+      - decided_by
+      - decided_at
+      additionalProperties: false
+      x-go-type: workflowcontract.Decision
+      x-go-type-import:
+        path: github.com/satiyap/phoenix/internal/workflowcontract
+        name: workflowcontract
+    WorkflowReservation:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - reservation
+        version:
+          type: string
+          enum:
+          - harness-budget/v1
+        tenant_id:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        run_id:
+          $ref: '#/components/schemas/WorkflowId'
+        reservation_id:
+          $ref: '#/components/schemas/WorkflowId'
+        step_id:
+          $ref: '#/components/schemas/WorkflowId'
+        attempt_id:
+          $ref: '#/components/schemas/WorkflowId'
+        dimension:
+          type: string
+          enum:
+          - usd_nanos
+          - model_tokens
+          - billed_bytes
+        status:
+          type: string
+          enum:
+          - estimated
+          - reserved
+          - settled
+          - released
+          - unknown
+          - rejected
+        reserved:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        actual:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 9007199254740991
+        evidence_ref:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 2048
+      required:
+      - kind
+      - version
+      - tenant_id
+      - run_id
+      - reservation_id
+      - step_id
+      - attempt_id
+      - dimension
+      - status
+      - reserved
+      - actual
+      - evidence_ref
+      additionalProperties: false
+      x-go-type: workflowcontract.Reservation
+      x-go-type-import:
+        path: github.com/satiyap/phoenix/internal/workflowcontract
+        name: workflowcontract
+    SubmitWorkflow:
+      type: object
+      additionalProperties: false
+      required:
+      - workflow_type
+      - team_id
+      - text
+      - usd_nanos
+      properties:
+        workflow_type:
+          type: string
+          enum:
+          - text-review/v1
+        team_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1048576
+          description: At most 1 MiB of UTF-8 bytes; the byte bound is enforced after decoding.
+        timeout_seconds:
+          type: integer
+          minimum: 1
+          maximum: 3600
+          default: 3600
+        usd_nanos:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+          format: int64
+        capability_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowId'
+          maxItems: 16
+          uniqueItems: true
+        service_grant_id:
+          $ref: '#/components/schemas/WorkflowId'
+    WorkflowAcknowledgement:
+      type: object
+      additionalProperties: false
+      required:
+      - run_id
+      - workflow_type
+      - input
+      properties:
+        run_id:
+          $ref: '#/components/schemas/WorkflowId'
+        workflow_type:
+          type: string
+          enum:
+          - text-review/v1
+        input:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+    WorkflowView:
+      type: object
+      additionalProperties: false
+      required:
+      - run
+      - phase
+      properties:
+        run:
+          $ref: '#/components/schemas/WorkflowRun'
+        error_code:
+          type: string
+          description: Durable classified failure, when present.
+        phase:
+          type: string
+          enum:
+          - queued
+          - extracting
+          - review
+          - publishing
+          - finished
+        decision:
+          $ref: '#/components/schemas/WorkflowDecision'
+        final_artifact:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+    WorkflowArtifactContent:
+      type: object
+      additionalProperties: false
+      required:
+      - ref
+      - content
+      properties:
+        ref:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        content:
+          type: string
+          description: Exact stored UTF-8 bytes; JSON artifacts contain the versioned cited extraction record.
+    WorkflowBudgetPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowReservation'
+        next_cursor:
+          type: string
 paths:
   /v1/teams/{id}/members/{principal_id}:
     parameters:
@@ -2921,6 +3343,11 @@ paths:
         describes, so that opening cost to customers stays a deliberate act.
       parameters: [{ $ref: '#/components/parameters/RunId' }]
       responses:
+        '503':
+          description: Typed workflows use their workflow budget endpoint; this legacy summary returns 503 for them.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '200':
           description: |
             `priced_nanos_lower_bound` and `unpriced_calls` are BOTH required. A total
@@ -3241,6 +3668,11 @@ paths:
           required: false
           schema: { type: string, format: date-time }
       responses:
+        '503':
+          description: Combined workflow and legacy totals are not implemented; windows containing workflow calls return 503.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '200':
           description: the roll-up
           content:
@@ -3550,3 +3982,205 @@ paths:
           content: { application/json: { schema: { $ref: '#/components/schemas/Credential' } } }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
+
+  /v1/workflows:
+    post:
+      tags:
+      - runs
+      operationId: submitWorkflow
+      description: Submit one platform-owned text-review workflow. Human callers use current Ory team authority;
+        services must name their active scoped service grant. Tenant, creator, engine, model and immutable
+        input hash are derived by the platform. Idempotency is actor-scoped and committed atomically with
+        the run and start intent; replay does not expire into new execution. A configured workflow route,
+        current execution capability and a tenant budget policy are required.
+      responses:
+        '201':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowAcknowledgement'
+        '401': &id001
+          description: Request refused; no new work was admitted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403': *id001
+        '404': *id001
+        '409': *id001
+        '422': *id001
+        '503': *id001
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitWorkflow'
+  /v1/runs/{id}/workflow:
+    get:
+      tags:
+      - runs
+      operationId: getWorkflow
+      description: Read current workflow state, exact review request and final artifact reference under
+        current team/source authority. Execution readiness is not required for reads.
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowView'
+        '401': *id001
+        '403': *id001
+        '404': *id001
+        '409': *id001
+        '422': *id001
+        '503': *id001
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+  /v1/runs/{id}/workflow/artifacts/{artifact_id}:
+    get:
+      tags:
+      - runs
+      operationId: getWorkflowArtifact
+      description: Read sealed input or result bytes under current workflow read authority. The artifact
+        is scope- and hash-verified before disclosure.
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowArtifactContent'
+        '401': *id001
+        '403': *id001
+        '404': *id001
+        '409': *id001
+        '422': *id001
+        '503': *id001
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+      - name: artifact_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+  /v1/runs/{id}/workflow/decisions/{request_id}:
+    post:
+      tags:
+      - runs
+      operationId: decideWorkflow
+      description: A current Ory tenant administrator approves or rejects the exact pending artifact reference.
+        Stale and duplicate decisions are refused. Actor identity never comes from the request body.
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDecision'
+        '401': *id001
+        '403': *id001
+        '404': *id001
+        '409': *id001
+        '422': *id001
+        '503': *id001
+      security:
+      - orySession: []
+      x-phoenix-authority: tenant-admin
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+      - name: request_id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - artifact
+              - approve
+              properties:
+                artifact:
+                  $ref: '#/components/schemas/WorkflowArtifactRef'
+                approve:
+                  type: boolean
+  /v1/runs/{id}/workflow/budget:
+    get:
+      tags:
+      - runs
+      operationId: listWorkflowBudget
+      description: Read bounded reservation and actual/unknown usage records under current workflow read
+        authority.
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowBudgetPage'
+        '401': *id001
+        '403': *id001
+        '404': *id001
+        '409': *id001
+        '422': *id001
+        '503': *id001
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 50

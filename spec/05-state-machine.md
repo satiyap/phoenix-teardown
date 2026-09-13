@@ -80,6 +80,7 @@ authorization spec; the API in §06 enforces it.
 | `waiting_input` | `failed` | approval **expired** | system | `error_code = approval_expired` |
 | `waiting_input` | `waiting_input` | approval **superseded** | worker | a new approval replaces it; still blocked |
 | `running` | `succeeded` / `failed` | adapter terminates | worker | must carry `error_code` on failure |
+| `queued` | `cancelling` | request cancel | owner, operator | a durable dispatch intent may already exist; its execution owner must acknowledge stopping |
 | `running` | `cancelling` | request cancel | owner, operator | a **request**, not a fact |
 | `waiting_input` | `cancelling` | request cancel | owner, operator | |
 | `cancelling` | `cancelled` | adapter acknowledges | worker, system | system on lease expiry |

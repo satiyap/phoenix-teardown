@@ -179,14 +179,52 @@ GET  /v1/runs/{id}/cost
 pair**, never one without the other: a total presented alone would read as the run's cost
 when some calls could not be priced ([`18-cost.md`](18-cost.md) §The cost record).
 
-`cancel` returns `202` and `cancelling`, never `cancelled`. The API does not pretend a
-cancel is instantaneous.
+A fresh `cancel` request returns `202` and `cancelling`. The API does not pretend a
+cancel is instantaneous. Queued legacy runs still use discard; queued Temporal workflows
+can be cancelled because their dispatch intent may already be in flight. Repeating a
+Temporal cancellation after completion returns its retained terminal state.
 
 `GET /v1/runs?state=waiting_input` is backed by the partial index, so it stays cheap as
 history grows.
 
 **There is no endpoint that sets `running`, `expired`, or `indeterminate`.** Per §05
 those are worker- and system-only, and the absence of a route is the enforcement.
+
+### Typed workflows
+
+```http
+POST /v1/workflows
+GET /v1/runs/{id}/workflow
+GET /v1/runs/{id}/workflow/artifacts/{artifact_id}
+POST /v1/runs/{id}/workflow/decisions/{request_id}
+GET /v1/runs/{id}/workflow/budget
+```
+
+The platform owns `text-review/v1`; submission supplies `workflow_type`, `team_id`,
+UTF-8 `text` (at most 1 MiB) and `usd_nanos` (a positive ceiling at most 1 USD).
+The optional timeout is at most one hour. Current human team authority or an explicit
+scoped service grant is required, along with tenant budget policy and execution evidence
+matching the configured Temporal namespace and frozen contract. Clients cannot select
+execution owner, model, legacy agent/adapter pins, history or review identity.
+
+`Idempotency-Key` is mandatory. A caller-scoped immutable request digest and acknowledgement
+commit with the queued run, encrypted input and start outbox. A retry retains the same
+run even after completion; changed input is refused and withdrawn access cannot replay it.
+Duplicate object keys, invalid UTF-8 and unpaired Unicode escapes are refused before
+admission. The generic run view has null agent/definition metadata for this platform
+workflow and exposes its execution owner and workflow type.
+
+The workflow view returns the frozen descriptor with current state, review/final artifact
+references and a classified error code when present. Artifact content is exact stored UTF-8
+with its scope/hash reference. Reads recheck current authority. Review requires a current
+human tenant administrator and the full exact artifact reference; stale/duplicate decisions
+are refused. Cancellation uses the existing cancel route, including queued dispatch, and
+requires current control authority but no working source credential or execution readiness.
+All workflow responses are non-cacheable.
+
+The budget route returns bounded reservation/settlement records. The legacy run cost route
+refuses typed workflows, and legacy tenant totals refuse windows with workflow model calls
+until a combined cost projection exists. Neither may report an invented zero for model spend.
 
 ### Approvals
 

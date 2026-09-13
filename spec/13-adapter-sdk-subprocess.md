@@ -409,3 +409,9 @@ from transport access. Route closure withdraws the placeholder and cancels activ
 
 The existing protobuf remains v1. Legacy runs retain their explicitly persisted owner and
 transport until cutover; private mode never rewrites their history or silently takes ownership.
+
+
+For an agent-free typed workflow the legacy payload-schema digest is empty. The private
+runner validates the frozen workflow version, descriptor and exact input hash; it does not
+use legacy checkpoint negotiation. No agent, adapter or knowledge pin is manufactured to
+make a typed workflow resemble a legacy run.

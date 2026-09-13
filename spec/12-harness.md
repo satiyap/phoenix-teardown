@@ -568,3 +568,16 @@ covering the pinned resources; historical creator identity alone grants no read 
 Rotated credentials or a changed connection binding require a new source grant/run instead
 of silently rebinding an in-flight workflow. Source grant creation is an audited permission
 change, not proof that the external warehouse is reachable.
+
+
+### Typed API admission
+
+The platform workflow is submitted through the typed API in spec/06, not by creating an
+agent or registering an adapter. Migration 144 permits all legacy pin columns to be absent
+only on Temporal-owned runs; mixed legacy pin shapes are refused. The workflow descriptor
+and artifact hash are its execution contract. `workflow_submissions` preserves the immutable
+caller/key/request-digest/run association in the same transaction as the run/input/outbox.
+The record is bound to the actual run creator and never expires into a new execution.
+An API-only replica configures only the workflow namespace; worker replicas additionally
+configure Temporal transport, the private executor and managed model route. Admission
+requires matching positive capability evidence, not just a configured namespace.
