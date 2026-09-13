@@ -548,3 +548,50 @@ public boundary, each with a control proving the test fails when its guard is re
   spike 04's own largest untested area (§Not tested).
 - **No freshness.** A `resource_descriptor` pins a contract; whether the system it
   describes is current is evidence gathered elsewhere (spike 04, finding 2).
+
+## Analytics-1 metric catalogue baseline
+
+This additive baseline supports guided metric input for analytics-1 independently of the
+Confluence release. It does not migrate knowledge packages, reinterpret migration 133 pins,
+or convert imported review claims into Phoenix endorsement. The broader source/relationship
+model and current-bundle migration fixture remain #124 work before that adapter is built.
+
+The following fields are frozen before implementing the new migration:
+
+| Record | Fields and invariants |
+|---|---|
+| Metric identity | `tenant_id`, `metric_id`, immutable `team_id`, `latest_version` (initially zero), nullable `approved_version`, `created_by`, `created_at`. IDs are tenant-scoped; a metric never moves between teams. |
+| Metric version | `tenant_id`, `metric_id`, positive `version`, `digest`, `body`, `created_by`, `created_realm_id`, `created_at`. Identity, bytes and authorship are immutable. The scoped body digest is unique per metric; repeated content returns the original version. Version allocation and latest-candidate update are atomic. |
+| Metric review | `tenant_id`, `metric_id`, `version`, exact `digest`, `decision` (`approved` or `rejected`), `reviewed_by`, `reviewer_realm_id`, `reviewed_at`, `reason`. One immutable decision per version. Review must target the newest exact candidate; stale or repeated decisions are refused. Approval advances `approved_version` atomically; a newer proposal or rejection leaves the previous approved version available. |
+| Team approval policy | `metric_stewards_configured` on the existing team. False means tenant administrators serve as default metric stewards. Existing or newly assigned `steward` membership makes it true permanently; losing an explicit steward never silently restores default approval authority. Existing team management owns assignments. Historical `owner` is not `steward`. |
+
+The version body is a bounded object with `schema_version: metric-definition/v1`, `name`,
+`definition`, `units`, optional `owner_principal_id`, a `calculation` object, a `sources` array,
+and optional `valid_from` / `valid_until` business-valid times. The body is at most 64 KiB.
+Name, definition and units are nonempty; each source has a kind, reference and locator, with
+optional revision, content digest, observed time and external review notes. Missing times,
+digests and owners stay missing. Observation/creation time never supplies a missing business
+validity date. A source may describe external review, but only the review record establishes
+Phoenix approval. Baseline observations are separate from method versions and do not change
+a calculation's review when a new observed value arrives.
+
+Metric digests use the spec/03 `metric_definition` domain and profile, over an envelope with
+`record_version: metric-record/v1`, tenant/team/metric identity and the version body. Numeric
+quantities in calculations and evidence are exact decimal strings; JSON numbers are limited
+to safe integers. Reads recompute the digest and refuse altered records. Publication and
+read authorization are separate: version pins cannot bypass current tenant, realm, account,
+team or source permission. A valid body or approved method is not an execution grant.
+
+Current team members may submit a proposal and read their team's records. A steward approves
+or rejects the exact candidate. Tenant administrators serve as default stewards only before
+explicit team stewardship is configured; after that they manage assignments through the
+existing team administration path. Every author/reviewer is server-derived and live authority
+is checked under the same tenant-first locking order as withdrawal. Mutations and their audit
+records commit together. Service credentials and platform operator grants alone do not confer
+metric approval or customer-context access.
+
+A calculation is stored as context, not executed as supplied SQL. The analytics compiler
+admits only its supported typed recipe and source binding. Historical versions remain
+addressable by stable metric ID and version after a name or definition changes. The current
+approved version and newest candidate are reported separately. A draft never inherits an old
+version's approval, and an old review cannot overwrite a newer candidate or approved release.

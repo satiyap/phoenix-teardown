@@ -100,6 +100,7 @@ happen to canonicalise identically must not be equal. Registered domains:
 | `checkpoint_payload` | an adapter's checkpoint payload |
 | `work_bundle` | a compiled work-bundle manifest ([`10-work-bundles.md`](10-work-bundles.md)) |
 | `knowledge_package` | a compiled knowledge-package manifest ([`16-knowledge.md`](16-knowledge.md)) |
+| `metric_definition` | one tenant/team/metric-scoped definition and calculation version ([`16-knowledge.md`](16-knowledge.md)) |
 | `firing_key` | a routine firing's deterministic name ([`11-routines.md`](11-routines.md)) |
 
 `canonicalization` makes a profile change **visible**. Without it, changing the
