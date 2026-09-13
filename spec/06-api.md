@@ -652,3 +652,35 @@ POST /v1/mcp-servers/{id}/drift
 Admission is not activation. A registered server or skill becomes executable only
 through the appropriate pinned agent binding. Revocation and drift retain the
 historical identity needed to explain previous execution.
+
+
+### Analytics metric catalogue baseline
+
+```http
+GET /v1/metrics
+GET /v1/metrics/{id}
+PUT /v1/metrics/{id}/versions
+GET /v1/metrics/{id}/versions/{version}
+POST /v1/metrics/{id}/versions/{version}/review
+```
+
+These routes implement the additive guided-input baseline in spec/16. They require
+a current enrolled human and current team visibility. Tenant administrators have
+initial steward authority until the team has an explicit steward assignment;
+thereafter review requires the current steward role. Admins manage assignments
+through the team API. Removing or disabling stewards never restores the default.
+
+The server binds tenant, team, identity, author and observation time. Proposal
+content is immutable and deduplicated within the metric identity; changing the
+name keeps that identity and creates a version. Review binds the latest candidate's
+exact version and digest, with durable reviewer attribution and an atomic audit.
+Stale or duplicate decisions conflict. A rejected or unreviewed newer version does
+not replace the approved version. Current reads expose both pointers; exact reads
+recheck current access and preserve history. List authorization precedes pagination.
+
+Requests reject unknown envelope/body fields, duplicate keys, malformed Unicode,
+unsafe numeric values and excessive size/depth. Calculation decimals use exact
+strings. Imported review notes are source evidence, not approval. Source locators
+are human-supplied provenance in this baseline; these endpoints do not resolve
+external documents or grant warehouse execution. Credential/execution readiness
+is not required for managing metric context.

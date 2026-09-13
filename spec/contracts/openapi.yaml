@@ -963,7 +963,435 @@ components:
             $ref: '#/components/schemas/WorkflowReservation'
         next_cursor:
           type: string
+    MetricSource:
+      type: object
+      additionalProperties: false
+      required:
+      - kind
+      - reference
+      - locator
+      properties:
+        kind:
+          type: string
+          enum:
+          - guided
+          - document
+          - okf
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        locator:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        revision:
+          type: string
+          minLength: 1
+          maxLength: 200
+        content_digest: &metric_schema_id002
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        observed_at: &metric_schema_id001
+          type: string
+          format: date-time
+        external_review:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    MetricDefinition:
+      type: object
+      additionalProperties: false
+      required:
+      - schema_version
+      - name
+      - definition
+      - units
+      - calculation
+      - sources
+      properties:
+        schema_version:
+          type: string
+          enum:
+          - metric-definition/v1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        definition:
+          type: string
+          minLength: 1
+          maxLength: 16000
+        units:
+          type: string
+          minLength: 1
+          maxLength: 100
+        owner_principal_id: &metric_schema_id004
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        calculation:
+          type: object
+          required:
+          - kind
+          properties:
+            kind:
+              type: string
+              minLength: 1
+              maxLength: 100
+          additionalProperties: true
+          description: Versioned method description, at most 32 KiB. Exact decimal quantities are strings;
+            numeric JSON values must be safe integers. Storage does not imply executable support.
+        sources:
+          type: array
+          maxItems: 16
+          items:
+            $ref: '#/components/schemas/MetricSource'
+        valid_from: *metric_schema_id001
+        valid_until: *metric_schema_id001
+      x-go-type: knowledge.MetricDefinition
+      x-go-type-import:
+        path: github.com/satiyap/phoenix/internal/knowledge
+        name: knowledge
+    MetricReview:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - digest
+      - decision
+      - reviewed_by
+      - reviewer_realm_id
+      - reviewed_at
+      - reason
+      properties:
+        version: &metric_schema_id003
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        digest: *metric_schema_id002
+        decision:
+          type: string
+          enum:
+          - approved
+          - rejected
+        reviewed_by:
+          type: string
+          minLength: 1
+          maxLength: 200
+        reviewer_realm_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        reviewed_at: *metric_schema_id001
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    MetricRecord:
+      type: object
+      additionalProperties: false
+      required:
+      - tenant_id
+      - team_id
+      - metric_id
+      - version
+      - digest
+      - body
+      - created_by
+      - created_realm_id
+      - created_at
+      - latest_version
+      - approved_version
+      - steward_policy
+      properties:
+        tenant_id: *metric_schema_id003
+        team_id: *metric_schema_id004
+        metric_id: *metric_schema_id004
+        version: *metric_schema_id003
+        digest: *metric_schema_id002
+        body:
+          $ref: '#/components/schemas/MetricDefinition'
+        created_by:
+          type: string
+          minLength: 1
+          maxLength: 200
+        created_realm_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        created_at: *metric_schema_id001
+        latest_version: *metric_schema_id003
+        approved_version:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        review:
+          $ref: '#/components/schemas/MetricReview'
+        steward_policy:
+          type: string
+          enum:
+          - tenant_admin_default
+          - team_stewards
+      x-go-type: knowledge.MetricRecord
+      x-go-type-import:
+        path: github.com/satiyap/phoenix/internal/knowledge
+        name: knowledge
+    ProposeMetricVersion:
+      type: object
+      additionalProperties: false
+      required:
+      - team_id
+      - body
+      properties:
+        team_id: *metric_schema_id004
+        body:
+          $ref: '#/components/schemas/MetricDefinition'
+    ReviewMetricVersion:
+      type: object
+      additionalProperties: false
+      required:
+      - digest
+      - approve
+      - reason
+      properties:
+        digest: *metric_schema_id002
+        approve:
+          type: boolean
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    MetricPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricRecord'
+        next_cursor:
+          type: string
+          minLength: 1
+          maxLength: 200
 paths:
+  /v1/metrics:
+    get:
+      tags:
+      - knowledge
+      operationId: listMetrics
+      description: List current approved versions, or latest candidates if no approval exists. Current team
+        authorization is applied before cursor and limit. Imported review notes confer no approval.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Current scoped metric record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricPage'
+        '401': &metric_path_id002
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403': &metric_path_id003
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404': &metric_path_id004
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409': &metric_path_id005
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422': &metric_path_id006
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503': &metric_path_id007
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: team_id
+        in: query
+        schema: &metric_path_id001
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+      - name: cursor
+        in: query
+        schema: *metric_path_id001
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 50
+  /v1/metrics/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema: *metric_path_id001
+    get:
+      tags:
+      - knowledge
+      operationId: getMetric
+      description: Read the current approved version, or latest candidate if never approved. latest_version
+        identifies any newer candidate separately. Current human team authority is required.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Current scoped metric record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricRecord'
+        '401': *metric_path_id002
+        '403': *metric_path_id003
+        '404': *metric_path_id004
+        '409': *metric_path_id005
+        '422': *metric_path_id006
+        '503': *metric_path_id007
+  /v1/metrics/{id}/versions:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema: *metric_path_id001
+    put:
+      tags:
+      - knowledge
+      operationId: proposeMetricVersion
+      description: Propose immutable metric meaning and calculation in an existing team. Scope, actor and
+        recorded time are server derived. Same scoped canonical content returns the original version. A
+        new proposal never erases or inherits Phoenix approval. Body limit is 64 KiB.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Current scoped metric record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricRecord'
+        '401': *metric_path_id002
+        '403': *metric_path_id003
+        '404': *metric_path_id004
+        '409': *metric_path_id005
+        '422': *metric_path_id006
+        '503': *metric_path_id007
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposeMetricVersion'
+  /v1/metrics/{id}/versions/{version}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema: *metric_path_id001
+    - name: version
+      in: path
+      required: true
+      schema: &metric_path_id008
+        type: integer
+        format: int64
+        minimum: 1
+        maximum: 9007199254740991
+    get:
+      tags:
+      - knowledge
+      operationId: getMetricVersion
+      description: Read an exact immutable version and its review using current team authority, including
+        historical versions.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Current scoped metric record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricRecord'
+        '401': *metric_path_id002
+        '403': *metric_path_id003
+        '404': *metric_path_id004
+        '409': *metric_path_id005
+        '422': *metric_path_id006
+        '503': *metric_path_id007
+  /v1/metrics/{id}/versions/{version}/review:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema: *metric_path_id001
+    - name: version
+      in: path
+      required: true
+      schema: *metric_path_id008
+    post:
+      tags:
+      - knowledge
+      operationId: reviewMetricVersion
+      description: Review the latest candidate by exact version and digest. Current team stewards approve
+        or reject; tenant administrators are the default until explicit stewards have been assigned. Administrative
+        status alone does not bypass explicit stewardship. Duplicate, stale or mismatched decisions return
+        conflict. Imported review notes remain evidence.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Current scoped metric record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricRecord'
+        '401': *metric_path_id002
+        '403': *metric_path_id003
+        '404': *metric_path_id004
+        '409': *metric_path_id005
+        '422': *metric_path_id006
+        '503': *metric_path_id007
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewMetricVersion'
   /v1/teams/{id}/members/{principal_id}:
     parameters:
       - {name: id, in: path, required: true, schema: {type: string, minLength: 1}}
