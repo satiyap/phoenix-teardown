@@ -191,7 +191,8 @@ are filtered before model context is assembled, never after generation.
 
 Candidates preserve their producing artifact and evidence. Imported `verified`
 signals are external assertions. Decisions are immutable `approved` or `rejected`,
-one terminal decision per exact candidate version/digest, with a nonempty reason.
+one terminal decision per exact candidate version/digest, with a nonempty reason
+of at most 2,000 UTF-8 bytes so it can project into the existing metric review.
 Decision submission checks current team stewardship and the latest proposed version.
 A new unreviewed candidate does not replace an already approved version. Deferral,
 information requests and corrective UI workflows remain #129 work; correction can
@@ -204,10 +205,18 @@ provenance, release digest, head advance, metric bindings and audit commit atomi
 The metric catalogue remains the execution-facing definition/calculation store.
 Imported candidates project their existing exact metric versions and attributable
 review into that catalogue at release publication; they do not establish a second
-independent approved-method pointer. The existing direct metric-review route must
+independent approved-method pointer. Releasing a newer context candidate for an
+unchanged exact metric version preserves its original native review and first
+metric binding; the new release separately records the newer context decision.
+A changed metric version requires its own native review/binding. The existing direct metric-review route must
 refuse candidate-bound imports and direct callers to the coordinated context review
 path. Otherwise it could activate an import before its release dependencies pass.
-Historical reads expose eligibility separately.
+Each release is the complete selected context for its team. Omitting a previously
+context-published metric clears its active approval pointer, retaining its immutable
+method review and binding; independent native metrics are unaffected. Historical
+reads expose eligibility separately. Dependency closure includes explicit canonical
+references and their provenance; referenced source records do not acquire approval
+merely by being dependencies of an approved member.
 
 Legacy adoption retains known package registration actor/time and observed layer
 bindings in revision metadata, distinct from the actual migration writer in audit
@@ -240,12 +249,12 @@ new domain in the source contract and implementations before storing its digests
 `kind` is the table name without `context_`; `id` is an object containing that table's
 identity key fields except the allocated version. `body` is the table's remaining
 columns, excluding `digest`, allocated `version`, generated FK columns and audit
-fields. Evidence's `json_pointer` and `external_resource`, and relationships'
-`target_locator`, digest values are null
+fields. Evidence's `json_pointer` and `external_resource`, relationships'
+`target_locator`, and baselines' `result_pointer` digest values are null
 when absent, otherwise `{utf8_base64: <base64 of the exact UTF-8 locator>}`. Their
 stored/public fields remain strings. This preserves exact selectors and opaque
 resources through the NFC canonicalization profile; normalizing a JSON selector
-could collapse distinct source keys. Include immutable identity scope (`team_id`, source ID or relationship
+could collapse distinct source keys or result selectors. Include immutable identity scope (`team_id`, source ID or relationship
 origin as applicable). Encode nullable fields explicitly. Timestamps normalize to
 UTC RFC3339 with microsecond precision before hashing. Reject non-exact instant
 conversion; keep source representations as metadata with diagnostics rather than
@@ -255,10 +264,13 @@ excluded. A repeated semantic body recovers the existing row and its audit actor
 
 For aggregates, source revisions additionally include their path-sorted source-file
 rows; ACL versions include entries sorted by kind/ID without display ordinals;
-candidate versions include the sorted provenance evidence IDs and the immutable
-target digest; releases include their sorted complete member rows and provenance
-links. These arrays are explicit even when empty. Evidence IDs bind immutable,
+candidate versions include the sorted evidence IDs as `provenance_evidence` and
+the immutable `target_digest`; releases include their sorted complete `members`
+and `provenance` arrays. These arrays are explicit even when empty. Evidence IDs bind immutable,
 checked evidence digests. Construction of these aggregates and their rows is atomic.
+Provenance links are inserted in the same transaction as their subject version,
+and release members in the same transaction as their release. Later evidence
+requires a new proposed version rather than changing a published digest closure.
 Server audit time is retained separately and does not turn an identical retry into
 a new version.
 Artifact hashes continue to hash raw bytes. Release member and provenance sets are
