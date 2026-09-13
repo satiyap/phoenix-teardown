@@ -488,3 +488,26 @@ digest, and must assert the corpus snapshots are byte-identical afterwards. Row 
 - **No spend limit.** A single run can cost anything. Omnigent documents the same limit even
   *with* a cap — "a single very expensive turn can still overshoot before the next check"
   (`projects/omnigent/teardown.md:521`) — and we do not have the cap.
+
+## First harness model request receipts
+
+For `text-review/v1`, the OpenRouter gateway records an immutable model-call intent before
+budget admission. Identity includes tenant/run, parent step, persisted attempt and model
+call ordinal. Intent binds the exact forwarded-request hash and byte count, managed
+credential reference, explicit expiring quote policy and reserved amounts. It carries no
+prompt/completion bytes or provider credential. Request ownership alone does not authorize
+sending: the exact current attempt and first successful multi-dimension budget reservation
+are still required. An existing call identity never permits an automatic resend.
+
+Migration 143 stores those intents and sanitized response metadata. A received provider
+receipt commits before budget settlement and cannot be rebound to another generation or
+call. Receipt-only recovery may settle actual usage after run termination or access
+withdrawal without reopening inference authority. Missing response, token or cost evidence
+retains unknown usage and held allowance. A timeout is not zero-usage evidence.
+
+Quotes are conservative admission estimates based on serialized request bytes, an explicit
+provider-format overhead allowance and pinned maximum output tokens, using expiring positive
+rates. They are not exact tokenizer measurements or guaranteed provider bill caps. The
+provider's actual cost is parsed as a decimal and rounded upward to USD nanos; actual overrun
+is recorded rather than capped or discarded. Public read authority and the deployed private
+transport remain separate from this trusted request/receipt persistence boundary.
