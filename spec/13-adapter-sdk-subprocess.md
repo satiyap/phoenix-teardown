@@ -392,3 +392,20 @@ never through the driver's internals, per `spikes/VERIFICATION-RULES.md` rules 3
 - **Nothing here makes a second adapter exist.** The boundary is retained so a second SDK can
   be added without touching the control plane (`07-adapter-protocol.md` §Who executes a tool); this
   document specifies one driver.
+
+### Private workflow container transport
+
+New `text-review/v1` container spawns use a replica-bound TLS callback and model listener.
+The platform supplies the public certificate pinned to that replica IP; the private key
+stays in the replica. The one-use callback token and model-route placeholder are held in
+an owned Kubernetes Secret, referenced by Pod environment entries. A public certificate
+or Pod read does not grant run authority.
+
+The private driver fixes its image's Python executable and argument list and passes only
+the declared model/run environment to its child. It does not inherit provider credentials,
+proxy configuration, executable overrides or telemetry settings. The model client verifies
+the pinned certificate and requests the already-governed route; it gains no new authority
+from transport access. Route closure withdraws the placeholder and cancels active inference.
+
+The existing protobuf remains v1. Legacy runs retain their explicitly persisted owner and
+transport until cutover; private mode never rewrites their history or silently takes ownership.

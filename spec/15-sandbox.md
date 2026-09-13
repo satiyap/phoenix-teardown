@@ -422,3 +422,18 @@ tested through the public boundary, and each control must make the suite go red.
   nothing here may be cited for what a later pod on the same node can read.
 - **No claim about the checkpoint artefact at rest.** Where it is stored and how it is
   protected belongs to `04-events.md`'s `adapter.checkpointed`, not here.
+
+### New workflow network selection
+
+A new Temporal workflow pod retains the `phoenix.dev/workload: run` label and adds
+`phoenix.dev/execution-owner: temporal`. Its default-deny policy is combined only with
+replica-bound private plane TCP ports 8443 (callback) and 8444 (model route). It uses literal
+replica IPs and therefore needs neither DNS nor the generic tenant egress proxy. Legacy
+allow policies must exclude the execution-owner label because NetworkPolicy grants are
+additive. Namespace selection uses the stored tenant slug, and the run service account has
+no workload API token. The launcher still requires gVisor, non-root execution, dropped
+capabilities, read-only image storage and Pod-UID-scoped teardown.
+
+Policy presence and worker startup do not establish enforcement. Deployed acceptance must
+exercise the effective policy union and refusal of DNS, proxy, direct-provider, metadata,
+database and cross-tenant connections before claiming the new workflow boundary is ready.
