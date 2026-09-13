@@ -595,3 +595,29 @@ admits only its supported typed recipe and source binding. Historical versions r
 addressable by stable metric ID and version after a name or definition changes. The current
 approved version and newest candidate are reported separately. A draft never inherits an old
 version's approval, and an old review cannot overwrite a newer candidate or approved release.
+
+### Executable BigQuery recipe binding
+
+The supported calculation profile is `bigquery.recipe/v1`. Its required fields are
+`kind`, `connection_id`, `table`, `time_column`, `timezone`, `operation`, `value_column`,
+`columns`, `population`, `filter_columns`, `dimensions` and `grains`. `operation` is
+`count`, `count_distinct` or `sum`; count has an explicitly empty value column. Columns
+map validated identifiers to scalar types. Population entries have exactly `type` and
+`value`, with explicit null or an exact string value. Empty maps/lists are explicit.
+The compiler enforces the supported scalar types, grains, dimensions, filters and bounds.
+Unknown fields, duplicate keys and ambiguous Unicode are refused before decoding.
+
+The profile describes method semantics and a logical connection. It contains no tenant,
+metric/review authority, warehouse destination, credential reference, source revision,
+SQL, job identity or execution limits. The server derives metric identity/version/digest
+from a current authorized catalogue read and resolves the actual project/dataset/location
+and connection revision separately. The connection must belong to the metric's tenant
+and team, and its ID must match the method. That binding must be reauthorized at admission
+and before external calls. Credential rotation may invalidate an execution grant without
+invalidating the reviewed definition or requiring review of unchanged metric meaning.
+
+Compilation from a catalogue record requires its current approved version, an exact
+approved review for that version/digest, and a recomputed scoped definition digest.
+The newest unreviewed proposal does not replace the prior approved method. A historical
+approval that has since been superseded is not a current binding. Caller-provided records
+or successful compilation alone never grant source access or establish review authority.
