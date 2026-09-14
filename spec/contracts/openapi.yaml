@@ -2922,6 +2922,80 @@ components:
           - okf-extraction/v1
         input:
           $ref: '#/components/schemas/WorkflowArtifactRef'
+    ContextMissingFact:
+      type: object
+      additionalProperties: false
+      required:
+      - field
+      - code
+      - detail
+      properties:
+        field:
+          type: string
+          minLength: 1
+          maxLength: 512
+        code:
+          type: string
+          enum:
+          - missing_business_fact
+          - unresolved_team
+          - unresolved_metric
+          - unsupported_runtime
+          - missing_computation
+          - ambiguous_computation
+          - undeclared_parameter
+          - unsupported_parameter_type
+          - unresolved_source
+          - unsupported_required_semantics
+        detail:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    ContextDraftCorrection:
+      type: object
+      additionalProperties: false
+      required:
+      - digest
+      - reason
+      - content
+      - missing
+      properties:
+        digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        content:
+          type: string
+          minLength: 1
+          maxLength: 1048576
+          description: Complete UTF-8 draft document, at most 1 MiB of decoded bytes.
+        missing:
+          type: array
+          maxItems: 128
+          items:
+            $ref: '#/components/schemas/ContextMissingFact'
+      x-go-type: contextdb.DraftCorrection
+      x-go-type-import:
+        path: github.com/satiyap/phoenix/internal/store/pg/contextdb
+        name: contextdb
+    ContextDraftCorrectionView:
+      type: object
+      additionalProperties: false
+      required:
+      - candidate
+      - concept
+      properties:
+        candidate:
+          $ref: '#/components/schemas/ContextCandidateView'
+        concept:
+          $ref: '#/components/schemas/ContextConceptVersion'
+      x-go-type: contextdb.DraftCorrectionView
+      x-go-type-import:
+        path: github.com/satiyap/phoenix/internal/store/pg/contextdb
+        name: contextdb
     ContextMetricCorrection:
       type: object
       additionalProperties: false
@@ -3679,6 +3753,88 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ContextMetricCorrection'
+  /v1/context/candidates/{id}/versions/{version}/draft:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    - name: version
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        maximum: 9007199254740991
+    post:
+      tags:
+      - knowledge
+      operationId: correctContextDraft
+      description: A current steward replaces one exact generated team or template draft. Source, concept,
+        evidence, candidate and audit versions are atomic. Original bytes, sibling files, decisions and
+        releases remain unchanged. Remaining missing facts block approval; submission itself never approves.
+        Exact retries require current access.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Scoped result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextDraftCorrectionView'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContextDraftCorrection'
   /v1/context/concepts/{id}/versions/{version}:
     parameters:
     - name: id

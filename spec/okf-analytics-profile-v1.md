@@ -346,3 +346,28 @@ This operation does not change the meaning of imported review assertions, retarg
 an existing candidate, approve a generated proposal or edit arbitrary source/team/
 template documents. Human edits retain original evidence as provenance, not as a
 claim that the source or model authored the replacement.
+
+### Human draft correction
+
+A current steward may correct a generated team, analysis-template or visual-template
+candidate with its exact version/digest, a nonempty reason, complete UTF-8 content
+(up to 1 MiB) and an explicit list of remaining missing facts (at most 128). The
+existing OKF document/type/version validation and missing-fact vocabulary apply.
+The type, scope, original evidence and producing artifacts are not client-editable.
+Remaining missing facts stay blocking; an empty list explicitly declares them
+resolved for the new proposal, subject to separate steward approval.
+
+The concept and candidate retain stable identities and gain immutable versions.
+The Phoenix draft source gains a revision replacing only the selected file; sibling
+files and all earlier revisions remain unchanged. Human metadata and evidence for
+the new bytes distinguish the correction from model output. Original bundle and
+captured-default provenance remain current-access dependencies. Revision 1 remains
+the exact original generated batch, including on extraction replay after edits.
+A correction does not mutate the producing artifact, earlier decisions or a release.
+
+Source, concept, evidence, candidate and audit writes are atomic. The exact request
+reuses its committed result on retry under current steward and source authority.
+Newer candidate/concept versions or an independently changed target file refuse a
+stale edit. Edits to different sibling files preserve one another. The API accepts
+at most 8 MiB of bounded, unambiguous JSON so escaped content can represent the full
+1 MiB document; this is a transport bound, not a usage quota.
