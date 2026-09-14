@@ -162,3 +162,94 @@ unsupported versions, archive traversal/collisions/bombs, unresolved computation
 round-trip preservation, imported sign-offs, and revoked/foreign-tenant export.
 All archive construction for these cases is confined to test fixtures; no warehouse
 is populated and no live endpoint is called by these tests.
+
+## Generated analytics proposal payload
+
+`okf-analytics-proposals/v1` is the immutable JSON output of proposal extraction,
+not an approval or an executable workflow registration. Its input binding is
+`context: {input, source, team_id}`. `input` is the existing exact
+`artifact-ref/v1` for the captured extraction request; `source` is
+`{source_id, version, digest}` for the retained upload. The trusted workflow
+adapter supplies this binding, and admission compares it to the actual input and
+current source/team authority. A model cannot choose tenants, actors or grants.
+
+The root contains exactly `version`, `context`, `metrics`, `baselines` and `drafts`.
+Every field described here is required, including explicit nulls and empty arrays.
+Duplicate or unknown JSON fields are refused. The payload is at most 5 MiB, with
+100,000 JSON nodes and 16 levels. A batch contains at most 32 metrics, 64 baselines
+and three missing-content drafts, and at least one proposal. These are technical
+artifact bounds, not token/spending quotas; further batches use the same durable
+workflow rather than a second execution engine.
+
+Every proposal has a `key` (the existing opaque identifier syntax), `citations`
+(one to sixteen), and `missing` (an explicit array). Keys are local to their kind
+within this source and batch; they cannot allocate canonical identity or merge
+existing metrics. A steward edit preserves the selected canonical identity. A
+citation is `{path, start_byte, end_byte, sha256}` into the exact source file,
+with a nonempty UTF-8 range and the hash of those bytes. Admission must resolve
+all citations under the bound source revision and current access. A missing fact
+is `{field, code, detail}`: a JSON pointer into the proposal, one of this profile's
+activation diagnostic codes, and a nonempty explanation. Missing facts remain
+blocking candidate diagnostics until supplied and reviewed.
+
+A metric proposal has `key`, `source_path`, `name`, `definition`, `units`,
+`calculation`, `citations`, and `missing`. `name`, `definition`, `units` and
+`calculation` are nullable. Every null field has a corresponding missing-fact
+entry. Non-null text uses the existing metric bounds (200, 16,000 and 100 UTF-8
+bytes). Non-null calculation uses the existing `bigquery.base/v1` canonical
+representation and 32 KiB bound. The private model-facing adapter accepts SQL and
+scalar text and encodes exact bytes before constructing this persisted payload;
+the model is not asked to calculate base64 or content hashes. Shape validation
+alone does not approve SQL. Base validation, source binding and steward review
+still apply. Incomplete required metric fields remain a draft; neither a made-up
+unit nor a fabricated computation may fill them.
+
+A baseline proposal has `key`, `source_path`, `metric_key`, `value_type`, `value`,
+`units`, `period_start`, `period_end`, `timezone`, `population`, `observed_at`,
+`citations`, and `missing`. Nullable fields retain the canonical baseline rules;
+`population` is an explicit JSON object. `metric_key` is null or identifies a
+metric in this batch. Numeric values are exact strings. Admission always assigns
+`external_assertion`, never warehouse observation or query receipts. Unknown
+observation times remain null; a date-only source claim is not an instant.
+
+A missing-content draft has `key`, `kind`, `content`, `citations`, and `missing`.
+`kind` is `team`, `analysis-template` or `visual-template`. `content` is exact UTF-8
+markdown for a Team concept or YAML with the matching template type, at most
+1 MiB per draft. Incomplete templates remain reviewable with explicit missing
+facts; content never supplies a credential, plugin or rendering script. The
+application stores it in a separate `phoenix_draft` source and records the actual
+producing workflow output artifact, never inside the customer's original zip.
+
+The payload contains no approval, reviewer, tenant-role, provider receipt or
+business-validity assignment. The application allocates canonical records under
+its existing transaction and identity rules, ties every generated candidate to
+this committed output, and applies complete current source/producer access before
+writing anything. The new workflow's admission, model prompt, execution and
+publication wiring remain separate implementation work under #125.
+
+### Extraction input and admission
+
+`okf-extraction-input/v1` contains exactly `version`, `source` and `team_id`, using
+the source binding above. It identifies immutable source context to read through
+the governed workflow; it does not carry credentials or grant access. Proposal
+admission reads this actual stored input and the committed output from the same
+run, verifies both references, then compares the output binding. Caller-supplied
+proposal JSON is not an admission path. This input format does not by itself
+register or enable a workflow.
+
+Admission stores generated bytes in a separate `phoenix_draft` source with the
+reserved immutable `phoenix:workflow-output/` source URI prefix. This marker
+confers no access. Such a source requires its own current readership and current
+access to the source dependencies recorded through its concepts' typed provenance
+links. No dependency evidence means refusal; recursive dependencies cannot bypass
+access. Uploading a newer revision cannot erase the immutable provenance of an
+older generated document. The application writes the source, its concept/evidence
+links and the proposal records in one transaction.
+
+Complete metrics become native proposed metric versions, with validated-base or
+blocking diagnostics and actual source citations. Incomplete required metric
+fields remain generated concept drafts; missing units or computations are never
+invented. Baselines remain external assertions, and missing metric associations
+remain explicit. A generated candidate binds the exact producing output and its
+supporting evidence. Identical retries return their original records; admission
+never creates a decision, approval pointer or release.
