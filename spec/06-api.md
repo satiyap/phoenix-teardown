@@ -779,3 +779,51 @@ strings. Imported review notes are source evidence, not approval. Source locator
 are human-supplied provenance in this baseline; these endpoints do not resolve
 external documents or grant warehouse execution. Credential/execution readiness
 is not required for managing metric context.
+
+### Canonical context and OKF
+
+```http
+PUT /v1/context/sources/{id}/okf
+GET /v1/context/sources/{id}/versions/{version}
+GET /v1/context/sources/{id}/versions/{version}/content
+POST /v1/context/sources/{id}/versions/{version}/map
+POST /v1/context/sources/{id}/versions/{version}/extract
+GET /v1/context/candidates/{id}/versions/{version}
+POST /v1/context/candidates/{id}/versions/{version}/decision
+GET /v1/context/concepts/{id}/versions/{version}
+GET /v1/context/baselines/{id}
+PUT /v1/context/releases/{id}
+GET /v1/context/releases/{id}
+GET /v1/context/teams/{id}/release
+```
+
+These routes require a current human session and current team/source authority.
+Tenant and actor identity come from that session. Upload takes a raw binary zip
+(`application/zip`, at most 64 MiB), an explicit `team_id` and `expected_version`.
+The HTTP layer bounds bytes without inspecting zip contents; the context store
+checks upload authority before bounded archive parsing. Structurally invalid
+archives fail; unsupported or invalid documents remain retained with diagnostics.
+Exact retries reuse source identity and observation time. Exact file reads return
+base64 bytes, including opaque attachments, and every response is `no-store`.
+
+The bodyless map operation writes canonical source concepts, evidence, references
+and proposed candidates atomically without approval. Extraction requires a current
+execution-capability finding, configured workflow namespace and Idempotency-Key.
+It uses `okf-extraction/v1`, captures attributed team defaults and creates proposed
+analytics context only. Existing workflow read/artifact/cancel routes provide
+execution progress. Upload, reading and review do not require execution readiness.
+
+Candidate decisions name an exact version and digest and require current steward
+authority. Tenant administrators are the default stewards until explicit assignment.
+Missing activation facts and invalid base calculations block approval. Imported
+sign-offs, client-supplied actors and unknown/duplicate JSON fields cannot authorize
+anything. A decision is distinct from release publication.
+
+A release request names exact approved candidate/decision references, the previous
+release and expected head generation. Current steward and complete dependency
+access are required. The release head, provenance, native metric selection and
+audit commit atomically; an empty member list can withdraw active context. Reads
+retain historical decisions while reporting current eligibility separately. The
+team-release lookup supplies the current head; absent or inaccessible context
+returns not found. Publication and exact retries follow the canonical context
+contract rather than a second approval mechanism.

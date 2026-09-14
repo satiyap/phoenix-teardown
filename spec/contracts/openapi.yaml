@@ -2063,7 +2063,1791 @@ components:
       x-go-type-import:
         path: github.com/satiyap/phoenix/internal/cost
         name: cost
+    ContextArtifactRef:
+      additionalProperties: false
+      properties:
+        artifact_id:
+          type: string
+        media_type:
+          type: string
+        sha256:
+          type: string
+        size_bytes:
+          format: int64
+          type: integer
+        tenant_id:
+          format: int64
+          type: integer
+      required:
+      - tenant_id
+      - artifact_id
+      - sha256
+      - size_bytes
+      - media_type
+      type: object
+      x-go-type: contextrecord.ArtifactRef
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    ContextBaseline:
+      additionalProperties: false
+      properties:
+        baseline_id:
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        created_by:
+          type: string
+        created_realm_id:
+          nullable: true
+          type: string
+        digest:
+          type: string
+        metric_id:
+          nullable: true
+          type: string
+        metric_version:
+          format: int64
+          nullable: true
+          type: integer
+        observed_at:
+          format: date-time
+          nullable: true
+          type: string
+        origin:
+          type: string
+        period_end:
+          nullable: true
+          type: string
+        period_start:
+          nullable: true
+          type: string
+        population:
+          additionalProperties: true
+          type: object
+        query_digest:
+          nullable: true
+          type: string
+        query_number:
+          format: int64
+          nullable: true
+          type: integer
+        query_run_id:
+          nullable: true
+          type: string
+        query_sequence:
+          format: int64
+          nullable: true
+          type: integer
+        result_pointer:
+          nullable: true
+          type: string
+        team_id:
+          type: string
+        tenant_id:
+          format: int64
+          type: integer
+        timezone:
+          nullable: true
+          type: string
+        units:
+          nullable: true
+          type: string
+        value:
+          nullable: true
+          type: string
+        value_type:
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+      - tenant_id
+      - baseline_id
+      - version
+      - team_id
+      - metric_id
+      - metric_version
+      - value_type
+      - value
+      - units
+      - period_start
+      - period_end
+      - timezone
+      - population
+      - observed_at
+      - origin
+      - query_run_id
+      - query_number
+      - query_sequence
+      - query_digest
+      - result_pointer
+      - digest
+      - created_by
+      - created_realm_id
+      - created_at
+      type: object
+    ContextBaselineView:
+      additionalProperties: false
+      properties:
+        evidence:
+          items:
+            $ref: '#/components/schemas/ContextEvidenceView'
+          nullable: true
+          type: array
+        record:
+          $ref: '#/components/schemas/ContextBaseline'
+      required:
+      - record
+      - evidence
+      type: object
+      x-go-type: contextdb.BaselineView
+      x-go-type-import:
+        name: contextdb
+        path: github.com/satiyap/phoenix/internal/store/pg/contextdb
+    ContextCandidateVersion:
+      additionalProperties: false
+      properties:
+        candidate_id:
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        created_by:
+          type: string
+        created_realm_id:
+          nullable: true
+          type: string
+        diagnostics:
+          items:
+            $ref: '#/components/schemas/ContextDiagnostic'
+          nullable: true
+          type: array
+        digest:
+          type: string
+        origin:
+          type: string
+        producer_artifact_id:
+          nullable: true
+          type: string
+        producer_run_id:
+          nullable: true
+          type: string
+        provenance_evidence:
+          items:
+            type: string
+          nullable: true
+          type: array
+        supersedes_version:
+          format: int64
+          nullable: true
+          type: integer
+        target_digest:
+          type: string
+        target_id:
+          type: string
+        target_kind:
+          type: string
+        target_version:
+          format: int64
+          type: integer
+        team_id:
+          type: string
+        tenant_id:
+          format: int64
+          type: integer
+        version:
+          format: int64
+          type: integer
+      required:
+      - tenant_id
+      - candidate_id
+      - team_id
+      - target_kind
+      - target_id
+      - version
+      - digest
+      - target_version
+      - target_digest
+      - origin
+      - producer_run_id
+      - producer_artifact_id
+      - supersedes_version
+      - diagnostics
+      - provenance_evidence
+      - created_by
+      - created_realm_id
+      - created_at
+      type: object
+      x-go-type: contextrecord.CandidateVersion
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    ContextCandidateView:
+      additionalProperties: false
+      properties:
+        approved_version:
+          format: int64
+          nullable: true
+          type: integer
+        decision:
+          allOf:
+          - $ref: '#/components/schemas/ContextDecision'
+          nullable: true
+        evidence:
+          items:
+            $ref: '#/components/schemas/ContextEvidenceView'
+          nullable: true
+          type: array
+        latest_version:
+          format: int64
+          type: integer
+        producer:
+          allOf:
+          - $ref: '#/components/schemas/WorkflowArtifactRef'
+          nullable: true
+        published_version:
+          format: int64
+          nullable: true
+          type: integer
+        record:
+          $ref: '#/components/schemas/ContextCandidateVersion'
+      required:
+      - record
+      - latest_version
+      - approved_version
+      - published_version
+      - decision
+      - evidence
+      - producer
+      type: object
+      x-go-type: contextdb.CandidateView
+      x-go-type-import:
+        name: contextdb
+        path: github.com/satiyap/phoenix/internal/store/pg/contextdb
+    ContextConceptVersion:
+      additionalProperties: false
+      properties:
+        concept_id:
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        created_by:
+          type: string
+        created_realm_id:
+          nullable: true
+          type: string
+        digest:
+          type: string
+        document_artifact_id:
+          nullable: true
+          type: string
+        metadata:
+          additionalProperties: true
+          type: object
+        source_id:
+          type: string
+        source_path:
+          type: string
+        source_version:
+          format: int64
+          type: integer
+        supersedes_version:
+          format: int64
+          nullable: true
+          type: integer
+        team_id:
+          nullable: true
+          type: string
+        tenant_id:
+          format: int64
+          type: integer
+        title:
+          nullable: true
+          type: string
+        type_name:
+          type: string
+        valid_from:
+          format: date-time
+          nullable: true
+          type: string
+        valid_until:
+          format: date-time
+          nullable: true
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+      - tenant_id
+      - concept_id
+      - team_id
+      - source_id
+      - source_path
+      - version
+      - digest
+      - source_version
+      - type_name
+      - title
+      - document_artifact_id
+      - metadata
+      - supersedes_version
+      - valid_from
+      - valid_until
+      - created_by
+      - created_realm_id
+      - created_at
+      type: object
+      x-go-type: contextrecord.ConceptVersion
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    ContextDecision:
+      additionalProperties: false
+      properties:
+        candidate_digest:
+          type: string
+        candidate_id:
+          type: string
+        candidate_version:
+          format: int64
+          type: integer
+        decided_at:
+          format: date-time
+          type: string
+        decided_by:
+          type: string
+        decided_realm_id:
+          type: string
+        decision:
+          type: string
+        decision_id:
+          type: string
+        reason:
+          type: string
+        tenant_id:
+          format: int64
+          type: integer
+      required:
+      - tenant_id
+      - decision_id
+      - candidate_id
+      - candidate_version
+      - candidate_digest
+      - decision
+      - reason
+      - decided_by
+      - decided_realm_id
+      - decided_at
+      type: object
+    ContextDiagnostic:
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        detail:
+          type: string
+        path:
+          nullable: true
+          type: string
+        severity:
+          type: string
+      required:
+      - code
+      - severity
+      - path
+      - detail
+      type: object
+      x-go-type: contextrecord.Diagnostic
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    ContextEvidenceRecord:
+      additionalProperties: false
+      properties:
+        byte_end:
+          format: int64
+          nullable: true
+          type: integer
+        byte_start:
+          format: int64
+          nullable: true
+          type: integer
+        created_at:
+          format: date-time
+          type: string
+        created_by:
+          type: string
+        created_realm_id:
+          nullable: true
+          type: string
+        digest:
+          type: string
+        evidence_id:
+          type: string
+        external_assertion:
+          additionalProperties: true
+          type: object
+          nullable: true
+        external_resource:
+          nullable: true
+          type: string
+        json_pointer:
+          nullable: true
+          type: string
+        line_end:
+          format: int64
+          nullable: true
+          type: integer
+        line_start:
+          format: int64
+          nullable: true
+          type: integer
+        locator_kind:
+          type: string
+        path:
+          type: string
+        quote_sha256:
+          nullable: true
+          type: string
+        source_id:
+          type: string
+        source_version:
+          format: int64
+          type: integer
+        tenant_id:
+          format: int64
+          type: integer
+      required:
+      - tenant_id
+      - evidence_id
+      - source_id
+      - source_version
+      - path
+      - locator_kind
+      - byte_start
+      - byte_end
+      - line_start
+      - line_end
+      - json_pointer
+      - quote_sha256
+      - external_resource
+      - external_assertion
+      - digest
+      - created_by
+      - created_realm_id
+      - created_at
+      type: object
+    ContextEvidenceView:
+      additionalProperties: false
+      properties:
+        diagnostics:
+          items:
+            type: string
+          nullable: true
+          type: array
+        locator_status:
+          type: string
+        quote:
+          format: byte
+          nullable: true
+          type: string
+        record:
+          $ref: '#/components/schemas/ContextEvidenceRecord'
+        source_digest:
+          type: string
+      required:
+      - record
+      - source_digest
+      - locator_status
+      - quote
+      - diagnostics
+      type: object
+    ContextProvenanceLink:
+      additionalProperties: false
+      properties:
+        evidence_id:
+          type: string
+        subject_id:
+          type: string
+        subject_kind:
+          type: string
+        subject_version:
+          format: int64
+          type: integer
+      required:
+      - subject_kind
+      - subject_id
+      - subject_version
+      - evidence_id
+      type: object
+    ContextRelease:
+      additionalProperties: false
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        created_by:
+          type: string
+        created_realm_id:
+          nullable: true
+          type: string
+        diagnostics:
+          items:
+            $ref: '#/components/schemas/ContextDiagnostic'
+          nullable: true
+          type: array
+        digest:
+          type: string
+        members:
+          items:
+            $ref: '#/components/schemas/ContextReleaseMember'
+          nullable: true
+          type: array
+        previous_release_id:
+          nullable: true
+          type: string
+        provenance:
+          items:
+            $ref: '#/components/schemas/ContextProvenanceLink'
+          nullable: true
+          type: array
+        release_id:
+          type: string
+        team_id:
+          type: string
+        tenant_id:
+          format: int64
+          type: integer
+      required:
+      - tenant_id
+      - release_id
+      - team_id
+      - digest
+      - previous_release_id
+      - diagnostics
+      - members
+      - provenance
+      - created_by
+      - created_realm_id
+      - created_at
+      type: object
+    ContextReleaseMember:
+      additionalProperties: false
+      properties:
+        candidate_digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        candidate_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        candidate_version:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        decision_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+      required:
+      - candidate_id
+      - candidate_version
+      - candidate_digest
+      - decision_id
+      type: object
+      x-go-type: contextrecord.ReleaseMember
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    ContextReleaseView:
+      additionalProperties: false
+      properties:
+        candidates:
+          items:
+            $ref: '#/components/schemas/ContextCandidateView'
+          nullable: true
+          type: array
+        current:
+          type: boolean
+        eligibility_reasons:
+          items:
+            type: string
+          nullable: true
+          type: array
+        eligible:
+          type: boolean
+        head_generation:
+          format: int64
+          type: integer
+        record:
+          $ref: '#/components/schemas/ContextRelease'
+      required:
+      - record
+      - current
+      - eligible
+      - eligibility_reasons
+      - head_generation
+      - candidates
+      type: object
+      x-go-type: contextdb.ReleaseView
+      x-go-type-import:
+        name: contextdb
+        path: github.com/satiyap/phoenix/internal/store/pg/contextdb
+    ContextSourceFile:
+      additionalProperties: false
+      properties:
+        artifact_id:
+          nullable: true
+          type: string
+        declared_sha256:
+          nullable: true
+          type: string
+        declared_size:
+          format: int64
+          nullable: true
+          type: integer
+        media_type:
+          nullable: true
+          type: string
+        path:
+          type: string
+      required:
+      - path
+      - artifact_id
+      - declared_sha256
+      - declared_size
+      - media_type
+      type: object
+    ContextSourceRevision:
+      additionalProperties: false
+      properties:
+        archive_artifact_id:
+          nullable: true
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        created_by:
+          type: string
+        created_realm_id:
+          nullable: true
+          type: string
+        digest:
+          type: string
+        files:
+          items:
+            $ref: '#/components/schemas/ContextSourceFile'
+          nullable: true
+          type: array
+        legacy_package_digest:
+          nullable: true
+          type: string
+        metadata:
+          additionalProperties: true
+          type: object
+        observed_at:
+          format: date-time
+          type: string
+        scope_kind:
+          type: string
+        source_id:
+          type: string
+        source_kind:
+          type: string
+        source_updated_at:
+          format: date-time
+          nullable: true
+          type: string
+        source_uri:
+          nullable: true
+          type: string
+        supersedes_version:
+          format: int64
+          nullable: true
+          type: integer
+        team_id:
+          nullable: true
+          type: string
+        tenant_id:
+          format: int64
+          type: integer
+        upstream_revision:
+          nullable: true
+          type: string
+        valid_from:
+          format: date-time
+          nullable: true
+          type: string
+        valid_until:
+          format: date-time
+          nullable: true
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+      - tenant_id
+      - source_id
+      - scope_kind
+      - team_id
+      - source_kind
+      - source_uri
+      - version
+      - digest
+      - archive_artifact_id
+      - upstream_revision
+      - source_updated_at
+      - observed_at
+      - supersedes_version
+      - metadata
+      - legacy_package_digest
+      - valid_from
+      - valid_until
+      - files
+      - created_by
+      - created_realm_id
+      - created_at
+      type: object
+      x-go-type: contextrecord.SourceRevision
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    OKFDiagnostic:
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        column:
+          format: int64
+          type: integer
+        line:
+          format: int64
+          type: integer
+        path:
+          type: string
+        severity:
+          type: string
+      required:
+      - code
+      - severity
+      - path
+      type: object
+      x-go-type: okf.Diagnostic
+      x-go-type-import:
+        name: okf
+        path: github.com/satiyap/phoenix/internal/okf
+    OKFImportView:
+      type: object
+      additionalProperties: false
+      required:
+      - source
+      - failed
+      - diagnostics
+      properties:
+        source:
+          $ref: '#/components/schemas/ContextSourceRevision'
+        failed:
+          type: boolean
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/OKFDiagnostic'
+    OKFMappingView:
+      type: object
+      additionalProperties: false
+      required:
+      - source
+      - concept_ids
+      - candidates
+      - relationship_count
+      - evidence_count
+      - diagnostics
+      properties:
+        source:
+          $ref: '#/components/schemas/ContextSourceRevision'
+        concept_ids:
+          type: array
+          items:
+            type: string
+            pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextCandidateVersion'
+        relationship_count:
+          type: integer
+        evidence_count:
+          type: integer
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextDiagnostic'
+    ContextSourceContent:
+      type: object
+      additionalProperties: false
+      required:
+      - ref
+      - content_base64
+      properties:
+        ref:
+          $ref: '#/components/schemas/ContextArtifactRef'
+        content_base64:
+          type: string
+          format: byte
+    OKFExtractionRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - team_id
+      properties:
+        team_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    OKFExtractionAcknowledgement:
+      type: object
+      additionalProperties: false
+      required:
+      - run_id
+      - workflow_type
+      - input
+      properties:
+        run_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        workflow_type:
+          type: string
+          enum:
+          - okf-extraction/v1
+        input:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+    ContextDecisionRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - digest
+      - approve
+      - reason
+      properties:
+        digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        approve:
+          type: boolean
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    ContextReleaseRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - team_id
+      - previous_release_id
+      - expected_generation
+      - members
+      properties:
+        team_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        previous_release_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+          nullable: true
+          x-go-type: '*string'
+        expected_generation:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+        members:
+          type: array
+          minItems: 0
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/ContextReleaseMember'
 paths:
+  /v1/context/sources/{id}/okf:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    put:
+      tags:
+      - knowledge
+      operationId: importOKFSource
+      description: Retain an entire bounded zip under the current human tenant and explicit team. Same bytes
+        and expected revision reuse the original source. Invalid documents remain retained and diagnosed;
+        no approval is inferred.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Scoped result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OKFImportView'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: team_id
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+      - name: expected_version
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
+  /v1/context/sources/{id}/versions/{version}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    - name: version
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        maximum: 9007199254740991
+    get:
+      tags:
+      - knowledge
+      operationId: getOKFSource
+      description: Read the exact retained OKF source and diagnostics under current source access.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Scoped result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OKFImportView'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/context/sources/{id}/versions/{version}/content:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    - name: version
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        maximum: 9007199254740991
+    get:
+      tags:
+      - knowledge
+      operationId: getContextSourceContent
+      description: Read exact source-file bytes after current source access checks.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Scoped result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextSourceContent'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: path
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 4096
+  /v1/context/sources/{id}/versions/{version}/map:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    - name: version
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        maximum: 9007199254740991
+    post:
+      tags:
+      - knowledge
+      operationId: mapOKFSource
+      description: Map the retained bundle into canonical concepts, evidence, relationships and proposed
+        concept candidates. Exact retries reuse records. No decisions or releases are created.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Scoped result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OKFMappingView'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/context/sources/{id}/versions/{version}/extract:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    - name: version
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        maximum: 9007199254740991
+    post:
+      tags:
+      - knowledge
+      operationId: extractOKFSource
+      description: Start governed extraction for the exact source revision, capturing team defaults. Requires
+        current execution capability. Model output is proposed context only.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '201':
+          description: Scoped result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OKFExtractionAcknowledgement'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OKFExtractionRequest'
+  /v1/context/candidates/{id}/versions/{version}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    - name: version
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        maximum: 9007199254740991
+    get:
+      tags:
+      - knowledge
+      operationId: getContextCandidate
+      description: Read an exact candidate and its current dependency access, historical decision and publication
+        selection.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Scoped result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextCandidateView'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/context/candidates/{id}/versions/{version}/decision:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    - name: version
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        maximum: 9007199254740991
+    post:
+      tags:
+      - knowledge
+      operationId: decideContextCandidate
+      description: A current steward decides an exact candidate digest. Imported sign-offs, missing facts
+        and invalid base calculations cannot supply approval. This does not publish a release.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Scoped result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextCandidateView'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContextDecisionRequest'
+  /v1/context/concepts/{id}/versions/{version}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    - name: version
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        maximum: 9007199254740991
+    get:
+      tags:
+      - knowledge
+      operationId: getContextConcept
+      description: Read an exact provenance-bearing concept after current source access checks.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Scoped result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextConceptVersion'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/context/baselines/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    get:
+      tags:
+      - knowledge
+      operationId: getContextBaseline
+      description: Read an exact external observation and its evidence; it is not a live warehouse result.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Scoped result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextBaselineView'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/context/releases/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    put:
+      tags:
+      - knowledge
+      operationId: publishContextRelease
+      description: Publish exact approved members under current steward and dependency authority. Compare
+        the current head generation and prior release. Publication and native metric selection commit atomically.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Scoped result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextReleaseView'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContextReleaseRequest'
+    get:
+      tags:
+      - knowledge
+      operationId: getContextRelease
+      description: Read a release with historical approval and current eligibility kept separate.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Scoped result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextReleaseView'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/context/teams/{id}/release:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    get:
+      tags:
+      - knowledge
+      operationId: getTeamContextRelease
+      description: Read the current team release and generation under complete current dependency access.
+        A team without a release returns not found.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Current release and head generation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextReleaseView'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/usage:
     get:
       operationId: getTenantUsage
