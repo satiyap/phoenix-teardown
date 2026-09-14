@@ -228,7 +228,8 @@
           "enum": [
             "text-review/v1",
             "analytics-query/v1",
-            "analytics-question/v1"
+            "analytics-question/v1",
+            "okf-extraction/v1"
           ]
         },
         "engine": {
@@ -368,6 +369,35 @@
               },
               "previous_analysis_id": {
                 "maxLength": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "workflow_type": {
+                "const": "okf-extraction/v1"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "capability_ids": {
+                "maxItems": 0
+              },
+              "limits": {
+                "properties": {
+                  "output_tokens": {
+                    "const": 0
+                  },
+                  "usd_nanos": {
+                    "const": 0
+                  },
+                  "billed_bytes": {
+                    "const": 0
+                  }
+                }
               }
             }
           }
@@ -796,7 +826,8 @@
             "artifact",
             "connection",
             "bigquery_dataset",
-            "bigquery_table"
+            "bigquery_table",
+            "context_source"
           ]
         },
         "id": {

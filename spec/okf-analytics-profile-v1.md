@@ -229,8 +229,8 @@ publication wiring remain separate implementation work under #125.
 
 ### Extraction input and admission
 
-`okf-extraction-input/v1` contains exactly `version`, `source` and `team_id`, using
-the source binding above. It identifies immutable source context to read through
+`okf-extraction-input/v1` contains `version`, `source`, `team_id` and the optional
+`defaults_source` described below, using the source binding above. It identifies immutable source context to read through
 the governed workflow; it does not carry credentials or grant access. Proposal
 admission reads this actual stored input and the committed output from the same
 run, verifies both references, then compares the output binding. Caller-supplied
@@ -253,3 +253,72 @@ invented. Baselines remain external assertions, and missing metric associations
 remain explicit. A generated candidate binds the exact producing output and its
 supporting evidence. Identical retries return their original records; admission
 never creates a decision, approval pointer or release.
+
+### Durable extraction profile
+
+`okf-extraction/v1` is a separate workflow profile. Existing workflow versions are
+unchanged. It accepts the extraction input above, one explicit active team and a
+human initiating principal. Its warehouse `capability_ids` are empty: extraction
+cannot execute warehouse queries. Before enqueuing, the context store checks the
+exact source revision, supported parsed OKF profile and current source/team access.
+
+The same transaction seals a `harness-capability/v1` record as the immutable
+`context_capability` workflow artifact. Its sole action is `context.read`; its
+`context_source` resources bind the exact source IDs and revision digests, including
+the defaults snapshot when captured.
+It binds the initiating principal, selected team, initial ACL digest and run
+deadline. Every runtime authority check and actual-reader artifact access requires
+that stored capability, the original input binding, and current context authority.
+A changed ACL is evaluated for current access; its historical digest in the
+capability does not grant continued access. No configured context authorizer is a
+hard refusal for this profile. Cancellation and terminal cleanup do not require
+continued source access.
+
+The run retains the three-round, three-attempt technical envelope, zero review
+waits and zero quota fields. The source stays in context storage; bounded exact
+source reads supply content. Outputs use `okf-analytics-proposals/v1` and a fenced
+`extract/1` operation. A successful extraction is still a proposal, never a metric
+approval. Source access loss, late output after cancellation and mismatched source
+or input identities refuse new admission. The runtime's final success record must
+follow the atomic proposal admission, and recovery reuses the committed result.
+
+### Private model boundary
+
+The model receives the captured extraction request and has only `read_context`.
+Its arguments contain exactly `paths`: an empty array asks for the complete source
+inventory, and a nonempty array selects at most 128 distinct canonical paths from
+that revision. Responses identify the input and source binding. File batches
+preserve exact UTF-8 text and hashes; non-UTF-8 attachments are identified as opaque
+without interpreting their bytes. A response larger than 2 MiB is refused, never
+truncated. Reads are fenced, current-authorized and have immutable operation/result
+receipts. The existing three-round/three-call envelope applies.
+
+The private model's output has exactly `metrics`, `baselines` and `drafts`, with
+the proposal shape above except that citations contain `path` and an exact `quote`,
+and base SQL/scalar fields carry plain text (`relation_sql`, `measure_sql`, scalar
+`value`). The platform supplies version/input/source/team bindings, UTF-8 base64
+encoding, citation offsets and quotation hashes. A quote must occur exactly once
+in its named source file; absent or ambiguous quotes refuse the batch. Original
+baseline strings and SQL bytes are preserved. This transformation does not approve
+business meaning or query validity; all proposals still require the declared
+validation and steward decision.
+
+### Captured team defaults
+
+New application submissions include `defaults_source` in `okf-extraction-input/v1`:
+a source-ID/version/digest reference to a separate immutable `phoenix_draft`
+snapshot. Its URI is `phoenix:team-defaults/<team_id>`, and `defaults.json` contains
+`version: okf-team-defaults/v1` and the complete attributed team-default record, or
+explicit `defaults: null` when none is configured. The context store retains its
+capture time and team readership. This is captured platform configuration, not
+imported customer practice or a new default-setting decision. Historical inputs
+without the optional reference continue to mean that no defaults were captured.
+
+The run capability also binds this snapshot resource and its initial ACL digest;
+every runtime/read check requires current access to both sources. Inventory
+responses supply the captured defaults bytes and their source reference. Later
+team-default edits do not rewrite an existing run's context. Generated team,
+analysis and visual drafts automatically receive provenance to this snapshot in
+addition to their quoted bundle evidence. Metric meaning, counting rules and
+calculation timezone must still come from their metric evidence and steward
+review. Snapshotting defaults grants no review or execution authority.
