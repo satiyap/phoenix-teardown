@@ -2922,6 +2922,76 @@ components:
           - okf-extraction/v1
         input:
           $ref: '#/components/schemas/WorkflowArtifactRef'
+    ContextMetricCorrection:
+      type: object
+      additionalProperties: false
+      required:
+      - digest
+      - reason
+      - name
+      - definition
+      - units
+      - calculation
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        definition:
+          type: string
+          minLength: 1
+          maxLength: 16000
+        units:
+          type: string
+          minLength: 1
+          maxLength: 100
+        owner_principal_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        calculation:
+          type: object
+          required:
+          - kind
+          properties:
+            kind:
+              type: string
+              minLength: 1
+              maxLength: 100
+          additionalProperties: true
+          description: Versioned method description, at most 32 KiB. Exact decimal quantities are strings;
+            numeric JSON values must be safe integers. Storage does not imply executable support.
+        valid_from: &metric_correction_time
+          type: string
+          format: date-time
+        valid_until: *metric_correction_time
+        digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      x-go-type: contextdb.MetricCorrection
+      x-go-type-import:
+        path: github.com/satiyap/phoenix/internal/store/pg/contextdb
+        name: contextdb
+    ContextMetricCorrectionView:
+      type: object
+      additionalProperties: false
+      required:
+      - candidate
+      - metric
+      properties:
+        candidate:
+          $ref: '#/components/schemas/ContextCandidateView'
+        metric:
+          $ref: '#/components/schemas/MetricRecord'
+      x-go-type: contextdb.MetricCorrectionView
+      x-go-type-import:
+        path: github.com/satiyap/phoenix/internal/store/pg/contextdb
+        name: contextdb
     ContextDecisionRequest:
       type: object
       additionalProperties: false
@@ -3527,6 +3597,88 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ContextDecisionRequest'
+  /v1/context/candidates/{id}/versions/{version}/metric:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    - name: version
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        maximum: 9007199254740991
+    post:
+      tags:
+      - knowledge
+      operationId: correctContextMetric
+      description: A current steward replaces the exact metric proposal, preserving source evidence and
+        earlier decisions. Incomplete generated MetricProposal concepts can become native metrics. This
+        creates an unapproved human proposal and does not change the active release. Exact retries reuse
+        the original correction under current access.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Scoped result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextMetricCorrectionView'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContextMetricCorrection'
   /v1/context/concepts/{id}/versions/{version}:
     parameters:
     - name: id

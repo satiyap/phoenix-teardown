@@ -322,3 +322,27 @@ analysis and visual drafts automatically receive provenance to this snapshot in
 addition to their quoted bundle evidence. Metric meaning, counting rules and
 calculation timezone must still come from their metric evidence and steward
 review. Snapshotting defaults grants no review or execution authority.
+
+### Human metric correction
+
+A current metric steward may submit a complete replacement of a candidate's name,
+definition, units, base calculation, optional owner and business-valid interval,
+with the exact candidate version/digest and a nonempty reason. Source references,
+source bytes, evidence, producer artifacts and previous decisions are not editable.
+The replacement must pass metric and base validation. It explicitly resolves the
+old missing-field diagnostics, but creates only a human-origin proposal: a separate
+exact steward decision and release publication remain necessary.
+
+For a native metric, the candidate identity is retained and a new candidate version
+supersedes the exact edited version. For an incomplete generated `MetricProposal`,
+the native metric uses the extraction's original source/team/path/key identity;
+the concept candidate remains unchanged. An immutable audit event binds the exact
+source and resulting candidate IDs, versions and digests, actor and correction
+reason. Conflicting newer candidates or metric versions refuse the edit. An exact
+lost-ack retry reuses the original correction without another version or event.
+Current team/source access is required on both initial submission and retry.
+
+This operation does not change the meaning of imported review assertions, retarget
+an existing candidate, approve a generated proposal or edit arbitrary source/team/
+template documents. Human edits retain original evidence as provenance, not as a
+claim that the source or model authored the replacement.

@@ -790,6 +790,7 @@ POST /v1/context/sources/{id}/versions/{version}/map
 POST /v1/context/sources/{id}/versions/{version}/extract
 GET /v1/context/candidates/{id}/versions/{version}
 POST /v1/context/candidates/{id}/versions/{version}/decision
+POST /v1/context/candidates/{id}/versions/{version}/metric
 GET /v1/context/concepts/{id}/versions/{version}
 GET /v1/context/baselines/{id}
 PUT /v1/context/releases/{id}
