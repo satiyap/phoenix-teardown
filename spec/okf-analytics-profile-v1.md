@@ -397,3 +397,13 @@ The read and authorization checks share one transaction; unexpected storage/inte
 failures are errors, never empty success. Empty pages serialize `items: []`. Paging
 is a live view between requests, not a cross-request snapshot. Execution capability
 is not required for these stored-record reads.
+
+The optional `proposals_only` queue filter defaults to false. When true, it selects
+latest candidates with generated or human origin before pagination; imported source
+pages remain available in the unfiltered view.
+
+Human-corrected concept metadata includes the submitted typed `missing` list, with
+its exact field, code and detail strings. Editors read generated missing facts from
+the bound producing artifact and human missing facts from that metadata; they must
+not infer field identities by splitting formatted diagnostic prose. Earlier versions
+remain immutable and readable.

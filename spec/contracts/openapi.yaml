@@ -764,6 +764,7 @@ components:
           - text-review/v1
           - analytics-query/v1
           - analytics-question/v1
+          - okf-extraction/v1
         engine:
           type: string
           enum:
@@ -3527,6 +3528,13 @@ paths:
           - approved
           - rejected
           default: pending
+      - name: proposals_only
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+        description: Include only generated or human latest proposals; imported source context remains available when false.
       responses:
         '200':
           description: Scoped result.
