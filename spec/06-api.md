@@ -788,6 +788,8 @@ GET /v1/context/sources/{id}/versions/{version}
 GET /v1/context/sources/{id}/versions/{version}/content
 POST /v1/context/sources/{id}/versions/{version}/map
 POST /v1/context/sources/{id}/versions/{version}/extract
+GET /v1/context/sources
+GET /v1/context/candidates
 GET /v1/context/candidates/{id}/versions/{version}
 POST /v1/context/candidates/{id}/versions/{version}/decision
 POST /v1/context/candidates/{id}/versions/{version}/metric

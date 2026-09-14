@@ -371,3 +371,29 @@ Newer candidate/concept versions or an independently changed target file refuse 
 stale edit. Edits to different sibling files preserve one another. The API accepts
 at most 8 MiB of bounded, unambiguous JSON so escaped content can represent the full
 1 MiB document; this is a transport bound, not a usage quota.
+
+### Import and review queues
+
+The current human may list compact import and candidate summaries for one explicitly
+selected, currently readable team. Import rows identify the latest immutable revision
+of each team-scoped OKF zip and its recorded inspection status. This is not a claim
+that mapping, extraction, review or activation completed. Candidate rows identify the
+latest version, its actual title/type, current decision and blocking/evidence counts,
+with separate older approved/published version pointers and a source locator. Exact
+detail APIs retain the full evidence and content. A current-steward flag describes
+current review authority without granting it on a later write.
+
+Candidate filters may select source ID, exact source revision, target kind and
+`all`, `pending`, `approved` or `rejected` decision states. Default state is `pending`;
+only the latest candidate version's decision determines the filter. Source matching
+uses that version's typed evidence, so human corrections remain associated with the
+original import. An explicit source filter must itself be currently readable.
+
+Pages contain 1–100 items (default 25), ordered by stable record ID, with an exclusive
+ID cursor and an explicit nullable next cursor. Current source and dependency access
+is applied before the visible page limit and continuation. No global total or hidden
+record ID is returned. Membership/source withdrawal takes effect on the next request.
+The read and authorization checks share one transaction; unexpected storage/integrity
+failures are errors, never empty success. Empty pages serialize `items: []`. Paging
+is a live view between requests, not a cross-request snapshot. Execution capability
+is not required for these stored-record reads.
