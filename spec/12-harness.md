@@ -68,6 +68,20 @@ exactly what the split closes: the driver never has a Python object to reach for
 
 ## 3. Tool declaration is `ExternalToolset`, and only that
 
+**Amendment, 2026-09-16 (#218 phase 4).** Tools are now declared to the SDK as the plane's
+MCP route rather than as `ExternalToolset`: the harness's only toolset is an `MCPToolset`
+over the run's private tool route, filtered to the workflow's declared tool names, so the SDK
+issues each call to the plane and the plane executes it under the run's claim, allowance and
+deadline. The property this section protects, that no tool body ever executes in the harness
+and every call crosses the platform boundary, is preserved by construction: the route is an
+HTTPS endpoint on the plane's private hub with a per-run placeholder bearer, and the harness
+refuses any other origin, scheme, path or token. `DeferredToolRequests` and the
+`ToolResult|ToolDenied` control frames are no longer a workflow path; a tool call on the
+channel is refused. The pin additionally refuses a run environment in which a warehouse
+client is importable. The refusals below for native, vendor-hosted and caller-supplied
+toolsets stand.
+
+
 Tools are **declared**, never supplied. The harness builds one `ExternalToolset` from the
 `ToolDefinition`s in the pinned definition and passes it as the agent's only toolset, with
 `output_type=[str, DeferredToolRequests]` (`harness.py:566-569 @ 42c4032`).
