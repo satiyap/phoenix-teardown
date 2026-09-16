@@ -228,8 +228,10 @@
           "enum": [
             "text-review/v1",
             "analytics-query/v1",
+            "analytics-query/v2",
             "analytics-question/v1",
-            "okf-extraction/v1"
+            "okf-extraction/v1",
+            "execution-probe/v1"
           ]
         },
         "engine": {
@@ -257,10 +259,16 @@
           "$ref": "#/$defs/time"
         },
         "provider": {
-          "const": "openrouter"
+          "enum": [
+            "openrouter",
+            ""
+          ]
         },
         "model": {
-          "const": "anthropic/claude-opus-5"
+          "enum": [
+            "anthropic/claude-opus-5",
+            ""
+          ]
         },
         "limits": {
           "$ref": "#/$defs/limits"
@@ -398,6 +406,66 @@
                     "const": 0
                   }
                 }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "workflow_type": {
+                "const": "execution-probe/v1"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "provider": {
+                "const": ""
+              },
+              "model": {
+                "const": ""
+              },
+              "capability_ids": {
+                "maxItems": 0
+              },
+              "context_team_ids": {
+                "maxItems": 0
+              },
+              "limits": {
+                "properties": {
+                  "input_bytes": {
+                    "const": 2048
+                  },
+                  "rounds": {
+                    "const": 1
+                  },
+                  "tool_calls": {
+                    "const": 0
+                  },
+                  "review_waits": {
+                    "const": 0
+                  },
+                  "output_tokens": {
+                    "const": 0
+                  },
+                  "usd_nanos": {
+                    "const": 0
+                  },
+                  "billed_bytes": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "provider": {
+                "const": "openrouter"
+              },
+              "model": {
+                "const": "anthropic/claude-opus-5"
               }
             }
           }

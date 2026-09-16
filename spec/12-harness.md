@@ -614,6 +614,26 @@ worker attempts. `query-call/v1` derives the request operation ID from tenant/ru
 query number. Retries retain that operation ID and provider job reference. Initial intent
 records the original fenced step/attempt; a later attempt cannot rewrite the intent.
 
+`query-call/v2` extends the sealed intent with an ordered `sources` array. Each entry
+binds a fully qualified native table to its tenant/connection/project/dataset/location,
+capability ID and exact connection revision. The first entry is the execution connection
+and must match the existing primary fields. Table destinations are unique, all entries
+share the run tenant and execution location, and repeated grants/connections cannot bind
+different scopes or revisions. Existing run/grant bounds remain 16 grants and 30 tables
+per grant. The v2 operation-ID domain is distinct from v1; its fingerprint additionally
+covers the complete ordered source array. V1 payloads, fingerprints and operation IDs
+remain unchanged and cannot carry the new sources field.
+
+A v2 gateway authorizes all requested table/grant bindings in one transaction before
+committing dispatch admission, before every credential release, and before result delivery.
+Only the primary execution credential is sent to BigQuery. Secondary Phoenix grants do
+not combine warehouse credentials or confer provider IAM; that credential must already
+have read-only access to every table. Explicit allowlists permit cross-project/dataset
+native tables; each dry-run reference must be listed and its exact metadata identity must
+match before submission. Clients without an explicit allowlist remain dataset-scoped.
+Receipt references must be a unique subset of the intent's tables. This records provider
+observations without claiming that an omitted reference proves complete lineage.
+
 The frozen records are:
 
 | Record | Fields |
@@ -731,3 +751,27 @@ Workflow history carries scoped references and coarse state, not question/contex
 The shared application startup wires the profile. Local acceptance uses real PostgreSQL, private
 Python processes and engine/worker restart with mocked provider/warehouse responses. Ask UI and
 deployed/live acceptance remain separate requirements.
+
+
+## Durable execution diagnostics (#109)
+
+`execution-probe/v1` uses the existing Temporal workflow outbox, active execution slot,
+step/attempt fences, sealed artifacts and publication receipt. The descriptor has empty
+provider/model, no team/source/context grants, no tools or human review, one protocol
+exchange and at most three attempts before a 90-second diagnostic deadline. Its input
+is bounded JSON `execution-probe-input/v1` with tenant/run/generation/deadline and the
+32-byte challenge encoded as lowercase hex. This internal profile cannot be requested
+through ordinary workflow submission or read through customer run/artifact routes.
+
+An operator-authorized master-control request and the workflow enqueue commit atomically.
+The immutable request pins its actual requester, dedicated verifier principal, configuration,
+namespace, exact input/challenge/config hashes, SDK/binary identity, deadline and reason.
+Exact retries reuse it. New generations or disablement invalidate pending work; a late
+success cannot overwrite them. Completion requires a matching successful producing attempt
+and rechecks current operator/configuration/generation authority before atomic publication
+and audit. Terminal evidence is immutable. Runtime failures settle through existing workflow
+reconciliation even when requesting authority has been withdrawn.
+
+A successful protocol diagnostic is `protocol_checked`, not execution-ready. Execution
+stays pending until an authorized verifier also establishes current image/protocol and
+placement/network/isolation evidence. Worker and caller supplied success cannot assert ready.

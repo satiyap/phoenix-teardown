@@ -163,6 +163,163 @@ round-trip preservation, imported sign-offs, and revoked/foreign-tenant export.
 All archive construction for these cases is confined to test fixtures; no warehouse
 is populated and no live endpoint is called by these tests.
 
+### Release export envelope
+
+`phoenix-okf-release-export/v1` is a transport envelope, not a flat OKF source and
+not an approval import. Its zip contains `manifest.json`, exact canonical JSON
+records at `records/<kind>/<key>.json`, and each source revision under a separate
+`sources/<key>/` directory. Keys are SHA-256 of the scoped record identity, so
+customer paths never select a top-level export location. Each source directory
+contains `files/<source path>` and, when retained, the byte-identical `archive.zip`.
+It is never reconstructed and described as the original upload. Generated and human
+drafts retain their own source kinds and directories. Relative paths inside each
+source are unchanged; source roots are not flattened or merged.
+
+The manifest has exactly `version`, `profile`, `authority`, `mode`, `release`,
+`sources`, `records`, `files`, and `losses`. `authority` is
+`external_evidence_only`; mode is `strict` or `lossy`. `release` is the selected
+canonical release record with its original ID/digest, members, provenance and
+publication attribution, not a current-head assertion. `sources` contains canonical
+source revisions, each paired with `directory` and nullable `archive_path`.
+`records` entries identify `{kind,id,version,path,sha256}` for exact candidate,
+decision, metric, concept, relationship, baseline and evidence JSON records.
+The transitive target and provenance closure is included. Metric exports retain
+immutable scope/body/version/digest/recording/review fields and omit mutable current
+catalogue pointers and stewardship policy. Producer/query references stay historical
+references; they do not transfer runtime authority or assert replayability.
+`files` inventories every non-manifest zip entry as `{path,sha256,size_bytes}`.
+`losses` entries have `{code,severity,path,detail}`; source revision references and
+release binding live in the same manifest. Unknown optional source content remains
+raw bytes, including exact numeric spelling and opaque attachments.
+
+An absent archive on a non-archive native/draft source is not loss. For a legacy
+source, absent original archive bytes require explicit lossy mode and the warning
+`source_archive_unavailable`, even when every original document is retained. Missing
+required document bytes or unsupported required record semantics fails either mode.
+Stored integrity or current authorization failure is never converted to a loss.
+A failed export returns neither a manifest nor partial bytes. Strict export may
+include informational provenance diagnostics but no warning of omitted content.
+
+Transport bounds are 256 MiB encoded and total expanded bytes, 20,000 entries,
+64 MiB per non-manifest entry and 8 MiB for the manifest. These bound one export,
+not tenant usage. Zip entries are regular unencrypted files, have unique exact
+paths and deterministic ordering, and use stored bytes without compression.
+The reader verifies the complete inventory, size/hash claims and source file
+bindings before exposing an envelope. It rejects unexpected entries, paths,
+versions, duplicate JSON keys and missing required members. It does not persist
+anything, resolve grants, execute uploaded attachments or replay decisions.
+
+Round-trip evidence includes opening each declared source's original archive with
+the existing OKF parser and preserving all original files/unknown fields; separate
+canonical JSON records retain corrections and provenance without masquerading as
+original source prose. Importing those records as new proposed context is a separate
+admission step, with fresh local identities, current source/team authorization and
+new Phoenix review. Merely decoding the envelope never supplies that admission.
+
+### Retained release import
+
+Whole-envelope import starts by retaining a validated export, before canonical
+admission. `context-release-import/v1` is an immutable receipt for the selected local
+team and caller-supplied import ID. It binds `tenant_id`, `import_id`, `team_id`,
+`source: {source_id, version, digest}`, `envelope_sha256`, `envelope_size_bytes`,
+`part_count`, `manifest_sha256`, `original_release: {tenant_id, release_id, digest}`,
+`source_count`, `record_count`, `file_count`, `losses`, `digest`, `created_by`,
+`created_realm_id`, and `created_at`, plus the `version` marker. Receipt digest uses the existing canonical context profile with kind
+`release_imports`, identity `{import_id}`, and a body containing all remaining
+receipt fields except `tenant_id`, `import_id` and `digest`; its creation instant
+is represented in UTC. The three counts describe the validated envelope, not local proposals.
+
+Migration 157 stores this receipt and its ordered sealed parts. Parts are at most
+8 MiB, with one to thirty-two contiguous zero-based ordinals, exact total size and
+media type `application/vnd.phoenix.release-import-part`. They use the existing
+context artifact envelope; no ordinary source archive limit is relaxed. The manifest
+is also retained as an exact file in a separate team-scoped `phoenix_draft` source,
+whose URI is `phoenix:release-import/<import_id>`. Its current ACL gates every receipt
+or original-envelope read. Receipt, manifest source, all parts and attributed audit
+commit atomically. Database guards reject incomplete aggregates, history mutation
+and appending parts after the receipt's creating transaction.
+
+An exact retry preserves the first receipt and recording identity/time. Changed
+bytes or a changed team under the same accessible import ID conflicts. Reads verify
+the receipt, manifest, every sealed part and the complete decoded envelope before
+returning any record or original bytes. Current identity/team/source withdrawal
+refuses historical reads and retries. No local candidate, metric review, decision,
+release, owner assignment, warehouse binding or grant is created by retention.
+
+Canonical admission remains a separate operation over this retained envelope and
+fresh local mappings. Incoming actor/tenant/metric/connection identifiers are never
+automatic bindings to local authority. Imported decisions and warehouse observations
+remain external evidence; the original records and identity mappings must stay
+inspectable. The retained envelope must remain subject to the complete current
+source dependency closure once its records are admitted.
+
+### Release import requirements
+
+Before local binding, a read-only `release-import-requirements/v1` view derives every
+original metric version's identity/digest, record path/hash, name, optional original
+owner and declared connection/project/dataset/table from the fully validated retained
+envelope. Records are sorted by original metric ID and version; zero metrics is an
+explicit empty array. Unsupported calculation kinds refuse the complete view. Legacy
+recipes retain null project/dataset fields and the blocking base-conversion diagnostic.
+No source name or original identity supplies local authority or an automatic match.
+The exact receipt binds the result to the pending admission request. Current group
+access governs the view before and after admission; no records or grants are written.
+
+### Canonical release admission
+
+`release-import-admission/v1` admits one retained receipt atomically as fresh local
+proposals. The request has exactly `receipt_digest`, `reason`, `connections` and
+`owners`. Both binding maps are explicit JSON objects from incoming IDs to local IDs;
+unknown/unused keys are refused. The reason is nonblank UTF-8, at most 2,000 bytes,
+without NUL. Maps have at most 20,000 entries each; the request is at most 16 MiB.
+Changed intent after an admission conflicts; exact retries retain original mappings,
+recording actor and time. Admission requires current team and complete source access,
+not an execution-capability finding or external call.
+
+IDs derive from the retained receipt, record kind and original identity, never from
+an incoming identifier alone. Versions are mapped in original order; identical local
+metric bodies may share a version while original versions remain separate immutable
+mapping/evidence entries. Contradictory original identity scopes are refused. Original
+sources retain byte-identical files/archives in fresh team-scoped `phoenix_draft`
+sources; original source metadata/scopes remain in the retained manifest and cited
+source evidence. Local observation time is the receipt's original recording time.
+Generated/human source URIs are not copied as local authority. Separate proof sources
+retain the exact original canonical JSON records without editing original documents.
+
+Base calculations require explicit connection mappings. SQL, project/dataset/table,
+parameters, dimensions, values and counting/additivity rules are unchanged. The chosen
+local source must currently authorize the mapped table and match the base's project
+and dataset. Owner mappings require currently enrolled local people; absent mappings
+leave the owner unassigned with an explicit diagnostic and original owner evidence.
+No local person, connection, grant or metric is created by matching an incoming ID.
+Legacy recipes remain readable proposals, with a blocking conversion/review diagnostic
+before new base activation; unsupported required calculation formats refuse admission.
+
+Concepts and relationships preserve metadata, exact source/version links, unresolved
+locators and business validity. Baselines preserve exact value/unit/period/population
+claims but become `external_assertion`; incoming query receipts remain cited original
+records and are not local observations. Candidates have imported origin, new local
+recording attribution and no decision. Original approvals and release history are
+mapped to evidence records, never replayed into `context_decisions`, `metric_reviews`
+or a release head. Local candidate review and publication remain separate operations.
+
+Migration 158 stores immutable admission, source-group membership and old/local
+mappings. Mappings identify original kind/ID/version/hash and exact local
+kind/ID/version/digest. Admission digest uses the existing canonical context profile
+with kind `release_import_admissions`, scoped import identity, request digest, sorted
+members/mappings and actual recording identity/time. Every copied source and proof
+source shares an access group with the retained manifest. Current withdrawal of any
+group source denies the retained envelope and all mapped records. Source members may
+be assembled inside their creating transaction, but deferred guards require complete
+membership/mappings and an admission before commit and forbid later appends.
+
+All records, provenance, mappings, membership and audit commit together. Readback
+reproduces the deterministic projection from retained bytes and immutable bindings,
+checks exact mapped versions under current access, and keeps subsequent corrections
+and approvals separate. There is no mutable imported approval pointer or second
+execution authority. Whole-envelope semantic round-trip fixtures compare declared
+meaning and provenance, with authority resets and explicit local bindings preserved.
+
 ## Generated analytics proposal payload
 
 `okf-analytics-proposals/v1` is the immutable JSON output of proposal extraction,

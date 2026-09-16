@@ -107,6 +107,585 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    MetricParticipant:
+      type: object
+      additionalProperties: false
+      required:
+      - principal_id
+      - realm_id
+      - display_name
+      - name_basis
+      properties:
+        principal_id:
+          type: string
+        realm_id:
+          type: string
+          nullable: true
+        display_name:
+          type: string
+          nullable: true
+        name_basis:
+          type: string
+          enum:
+          - current_directory
+          - not_recorded
+      x-go-type: knowledge.MetricParticipant
+      x-go-type-import:
+        name: knowledge
+        path: github.com/satiyap/phoenix/internal/knowledge
+    MetricActivation:
+      type: object
+      additionalProperties: false
+      required:
+      - kind
+      - by
+      - at
+      - release_id
+      - release_digest
+      properties:
+        kind:
+          type: string
+          enum:
+          - context_release
+          - metric_review
+        by:
+          $ref: '#/components/schemas/MetricParticipant'
+        at:
+          type: string
+          format: date-time
+        release_id:
+          type: string
+          nullable: true
+        release_digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          nullable: true
+      x-go-type: knowledge.MetricActivation
+      x-go-type-import:
+        name: knowledge
+        path: github.com/satiyap/phoenix/internal/knowledge
+    MetricDetails:
+      type: object
+      additionalProperties: false
+      required:
+      - record
+      - owner
+      - recorded_by
+      - reviewed_by
+      - activation
+      properties:
+        record:
+          $ref: '#/components/schemas/MetricRecord'
+        owner:
+          allOf:
+          - $ref: '#/components/schemas/MetricParticipant'
+          nullable: true
+        recorded_by:
+          $ref: '#/components/schemas/MetricParticipant'
+        reviewed_by:
+          allOf:
+          - $ref: '#/components/schemas/MetricParticipant'
+          nullable: true
+        activation:
+          allOf:
+          - $ref: '#/components/schemas/MetricActivation'
+          nullable: true
+      x-go-type: knowledge.MetricDetails
+      x-go-type-import:
+        name: knowledge
+        path: github.com/satiyap/phoenix/internal/knowledge
+    MetricEvidenceLimit:
+      type: object
+      additionalProperties: false
+      required:
+      - metric_id
+      - max_age_seconds
+      properties:
+        metric_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        max_age_seconds:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 604800
+      x-go-type: analytics.MetricEvidenceLimit
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    SourceEvidenceLimit:
+      type: object
+      additionalProperties: false
+      required:
+      - connection_id
+      - project
+      - dataset
+      - table
+      - max_age_seconds
+      properties:
+        connection_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        project:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,200}$
+        dataset:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,200}$
+        table:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,200}$
+        max_age_seconds:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 604800
+      x-go-type: analytics.SourceEvidenceLimit
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    EvidenceLimits:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - metrics
+      - sources
+      properties:
+        version:
+          type: string
+          enum:
+          - analytics-evidence-limits/v1
+        metrics:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/MetricEvidenceLimit'
+        sources:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/SourceEvidenceLimit'
+      x-go-type: analytics.EvidenceLimits
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    EvidenceLimitsRecord:
+      type: object
+      additionalProperties: false
+      required:
+      - tenant_id
+      - version
+      - digest
+      - body
+      - reason
+      - by
+      - at
+      properties:
+        tenant_id:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        body:
+          $ref: '#/components/schemas/EvidenceLimits'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        by:
+          $ref: '#/components/schemas/AnalysisReviewParticipant'
+        at:
+          type: string
+          format: date-time
+      x-go-type: analytics.EvidenceLimitsRecord
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    EvidenceLimitsView:
+      type: object
+      additionalProperties: false
+      required:
+      - policy
+      properties:
+        policy:
+          allOf:
+          - $ref: '#/components/schemas/EvidenceLimitsRecord'
+          nullable: true
+      x-go-type: analytics.EvidenceLimitsView
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    EvidenceLimitsWrite:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_version
+      - limits
+      - reason
+      properties:
+        expected_version:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740990
+        limits:
+          $ref: '#/components/schemas/EvidenceLimits'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    AnalyticalReportId:
+      type: string
+      pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    AnalyticalReportDisplaySelection:
+      type: object
+      additionalProperties: false
+      required:
+      - view
+      - palette
+      properties:
+        view:
+          type: string
+          enum:
+          - chart
+          - table
+        palette:
+          type: string
+          enum:
+          - default
+          - high_contrast
+      x-go-type: analytics.ReportDisplaySelection
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    AnalyticalReportDisplay:
+      type: object
+      additionalProperties: false
+      required:
+      - view
+      - palette
+      - source
+      - team_defaults_version
+      - team_defaults_digest
+      properties:
+        view:
+          type: string
+          enum:
+          - chart
+          - table
+        palette:
+          type: string
+          enum:
+          - default
+          - high_contrast
+        source:
+          type: string
+          enum:
+          - platform
+          - team
+          - explicit
+        team_defaults_version:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+          nullable: true
+        team_defaults_digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          nullable: true
+      x-go-type: analytics.ReportDisplay
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    AnalyticalReportQueryEvidence:
+      type: object
+      additionalProperties: false
+      required:
+      - selection
+      - observation_sequence
+      - observation_digest
+      - result_hash
+      - sources
+      properties:
+        selection:
+          $ref: '#/components/schemas/DerivedQuerySelection'
+        observation_sequence:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        observation_digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        result_hash:
+          type: string
+          nullable: true
+          description: Null when the recorded query observation has no result.
+          pattern: ^[0-9a-f]{64}$
+        sources:
+          type: array
+          maxItems: 480
+          items:
+            $ref: '#/components/schemas/DerivedQuerySource'
+      x-go-type: analytics.ReportQueryEvidence
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    AnalyticalReportEvidenceManifest:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - publication
+      - input
+      - plan
+      - derivation
+      - result_assessment_hash
+      - queries
+      properties:
+        version:
+          type: string
+          enum:
+          - analysis-evidence-manifest/v1
+        publication:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        input:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        plan:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        derivation:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        result_assessment_hash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        queries:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/AnalyticalReportQueryEvidence'
+      x-go-type: analytics.ReportEvidenceManifest
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    AnalyticalReportRecord:
+      type: object
+      additionalProperties: false
+      required:
+      - record_version
+      - tenant_id
+      - report_id
+      - version
+      - team_id
+      - metric_id
+      - metric_version
+      - metric_digest
+      - title
+      - owner
+      - editor
+      - saved_at
+      - display
+      - evidence
+      - saved_assessment
+      - saved_review
+      - signature_state
+      - digest
+      properties:
+        record_version:
+          type: string
+          enum:
+          - analytics-report/v1
+        tenant_id:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        report_id:
+          $ref: '#/components/schemas/AnalyticalReportId'
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        team_id:
+          $ref: '#/components/schemas/WorkflowId'
+        metric_id:
+          $ref: '#/components/schemas/WorkflowId'
+        metric_version:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        metric_digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        title:
+          type: string
+          minLength: 1
+          maxLength: 300
+        owner:
+          $ref: '#/components/schemas/AnalysisReviewParticipant'
+        editor:
+          $ref: '#/components/schemas/AnalysisReviewParticipant'
+        saved_at:
+          type: string
+          format: date-time
+        display:
+          $ref: '#/components/schemas/AnalyticalReportDisplay'
+        evidence:
+          $ref: '#/components/schemas/AnalyticalReportEvidenceManifest'
+        saved_assessment:
+          $ref: '#/components/schemas/AnalysisReviewAssessment'
+        saved_review:
+          allOf:
+          - $ref: '#/components/schemas/AnalysisReview'
+          nullable: true
+        signature_state:
+          type: string
+          enum:
+          - unsigned
+        digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      x-go-type: analytics.AnalyticalReport
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    AnalyticalReportSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - record
+      - latest_version
+      - current_review
+      - can_update
+      properties:
+        record:
+          $ref: '#/components/schemas/AnalyticalReportRecord'
+        latest_version:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        current_review:
+          $ref: '#/components/schemas/AnalysisReviewView'
+        can_update:
+          type: boolean
+      x-go-type: insightsdb.AnalyticalReportSummary
+      x-go-type-import:
+        name: insightsdb
+        path: github.com/satiyap/phoenix/internal/store/pg/insightsdb
+    AnalyticalReportView:
+      type: object
+      additionalProperties: false
+      required:
+      - record
+      - latest_version
+      - current_review
+      - can_update
+      - answer
+      - derivation_assessment
+      properties:
+        derivation_assessment:
+          $ref: '#/components/schemas/AnalysisDerivationAssessment'
+        record:
+          $ref: '#/components/schemas/AnalyticalReportRecord'
+        latest_version:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        current_review:
+          $ref: '#/components/schemas/AnalysisReviewView'
+        can_update:
+          type: boolean
+        answer:
+          $ref: '#/components/schemas/DerivedAnalyticalAnswer'
+      x-go-type: insightsdb.AnalyticalReportView
+      x-go-type-import:
+        name: insightsdb
+        path: github.com/satiyap/phoenix/internal/store/pg/insightsdb
+    AnalyticalReportPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - next_after
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/AnalyticalReportSummary'
+        next_after:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+          nullable: true
+          x-go-type: '*string'
+    AnalyticalReportVersionPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - next_before_version
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/AnalyticalReportSummary'
+        next_before_version:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+          nullable: true
+          x-go-type: '*int64'
+    CreateAnalyticalReport:
+      type: object
+      additionalProperties: false
+      required:
+      - analysis_id
+      - title
+      properties:
+        analysis_id:
+          $ref: '#/components/schemas/WorkflowId'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 300
+        display:
+          $ref: '#/components/schemas/AnalyticalReportDisplaySelection'
+    AppendAnalyticalReportVersion:
+      type: object
+      additionalProperties: false
+      required:
+      - analysis_id
+      - title
+      - expected_version
+      properties:
+        analysis_id:
+          $ref: '#/components/schemas/WorkflowId'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 300
+        display:
+          $ref: '#/components/schemas/AnalyticalReportDisplaySelection'
+        expected_version:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740990
     Error:
       type: object
       required: [error, message]
@@ -339,6 +918,110 @@ components:
             Computed against now, and STATED rather than implied by a date the reader has
             to work out. Never stored: staleness is a fact about the present, and a report
             becomes stale by the clock moving rather than by anything happening to it.
+    BigQueryConnectionCreate:
+      type: object
+      additionalProperties: false
+      required: [kind, team_id, display_name, project, dataset, location, service_account_key, reason]
+      properties:
+        kind: { type: string, enum: [bigquery] }
+        team_id: { type: string, minLength: 1, maxLength: 200, pattern: '^[A-Za-z0-9_-]+$' }
+        display_name: { type: string, minLength: 1, maxLength: 200 }
+        project: { type: string, minLength: 1, maxLength: 256 }
+        dataset: { type: string, minLength: 1, maxLength: 1024 }
+        location: { type: string, minLength: 1, maxLength: 100 }
+        service_account_key: { type: string, minLength: 1, maxLength: 65536, writeOnly: true }
+        reason: { type: string, minLength: 1, maxLength: 2000 }
+    CredentialVerification:
+      type: object
+      x-go-type: mastercontroldb.CredentialVerification
+      x-go-type-import: { path: github.com/satiyap/phoenix/internal/store/pg/mastercontroldb }
+      required: [tenant_id, verification_id, generation, configuration_revision, key_version, provider, verifier_version, executable_sha256, requested_realm_id, requested_identity_id, reason, requested_at, deadline, state, evidence, completed_at]
+      properties:
+        tenant_id: { type: integer, format: int64 }
+        verification_id: { type: string }
+        generation: { type: integer, format: int64 }
+        configuration_revision: { type: string }
+        key_version: { type: string, description: Opaque identifier for the loaded sealing key; never key material. }
+        provider: { type: string, description: Non-secret provider configuration identity. }
+        verifier_version: { type: string }
+        executable_sha256: { type: string }
+        requested_realm_id: { type: string }
+        requested_identity_id: { type: string }
+        reason: { type: string }
+        requested_at: { type: string, format: date-time }
+        deadline: { type: string, format: date-time }
+        state: { type: string, enum: [pending, ready, failed, superseded] }
+        evidence:
+          type: object
+          required: [challenge_sha256, sealed_sha256, round_trip, unauthorized_tenant_refused, unauthorized_principal_refused, cleaned]
+          properties:
+            challenge_sha256: { type: string }
+            sealed_sha256: { type: string }
+            round_trip: { type: boolean }
+            unauthorized_tenant_refused: { type: boolean }
+            unauthorized_principal_refused: { type: boolean }
+            cleaned: { type: boolean }
+        completed_at: { type: string, format: date-time, nullable: true }
+    ExecutionDiagnostic:
+      type: object
+      x-go-type: mastercontroldb.ExecutionProbe
+      x-go-type-import: { path: github.com/satiyap/phoenix/internal/store/pg/mastercontroldb }
+      required: [tenant_id, verification_id, generation, configuration_revision, namespace, input_sha256, config_sha256, challenge_sha256, sdk_pin_sha256, executable_sha256, requested_realm_id, requested_identity_id, reason, requested_at, deadline, state, evidence, result_artifact_id, failure_reason, completed_at]
+      properties:
+        tenant_id: { type: integer, format: int64 }
+        verification_id: { type: string }
+        generation: { type: integer, format: int64 }
+        configuration_revision: { type: string }
+        namespace: { type: string }
+        input_sha256: { type: string }
+        config_sha256: { type: string }
+        challenge_sha256: { type: string }
+        sdk_pin_sha256: { type: string }
+        executable_sha256: { type: string }
+        requested_realm_id: { type: string }
+        requested_identity_id: { type: string }
+        reason: { type: string }
+        requested_at: { type: string, format: date-time }
+        deadline: { type: string, format: date-time }
+        state: { type: string, enum: [pending, protocol_checked, failed, superseded] }
+        evidence:
+          type: object
+          nullable: true
+          required: [probe_version, tenant_id, run_id, generation, config_sha256, challenge_sha256, sdk_pin_sha256]
+          properties:
+            probe_version: { type: string, enum: [execution-probe-result/v1] }
+            tenant_id: { type: integer, format: int64 }
+            run_id: { type: string }
+            generation: { type: integer, format: int64 }
+            config_sha256: { type: string }
+            challenge_sha256: { type: string }
+            sdk_pin_sha256: { type: string }
+        result_artifact_id: { type: string, nullable: true }
+        failure_reason: { type: string }
+        completed_at: { type: string, format: date-time, nullable: true }
+    CredentialVerificationRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_generation, configuration_revision, reason]
+      properties:
+        expected_generation: { type: integer, format: int64, minimum: 0, maximum: 9007199254740991 }
+        configuration_revision: { type: string, minLength: 1, maxLength: 200 }
+        reason: { type: string, minLength: 1, maxLength: 2000 }
+    CredentialDisableRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_generation, reason]
+      properties:
+        expected_generation: { type: integer, format: int64, minimum: 0, maximum: 9007199254740991 }
+        reason: { type: string, minLength: 1, maxLength: 2000 }
+    ConnectionSetup:
+      type: object
+      additionalProperties: false
+      required: [kind, can_add, reason]
+      properties:
+        kind: { type: string, enum: [bigquery] }
+        can_add: { type: boolean }
+        reason: { type: string, description: Empty when adding is available; otherwise the current refusal. }
     Connection:
       type: object
       required: [connection_id, team_id, slug, display_name, kind, state]
@@ -763,6 +1446,7 @@ components:
           enum:
           - text-review/v1
           - analytics-query/v1
+          - analytics-query/v2
           - analytics-question/v1
           - okf-extraction/v1
         engine:
@@ -1107,6 +1791,8 @@ components:
           enum:
           - day
           - week
+          - week_sunday
+          - week_monday
           - month
         start:
           type: string
@@ -1487,6 +2173,1306 @@ components:
         created_at: {type: string, format: date-time}
       x-go-type: analytics.DisplayReceipt
       x-go-type-import: {name: analytics, path: github.com/satiyap/phoenix/internal/analytics}
+    DerivedBaseScalar:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - value_utf8_base64
+      properties:
+        type:
+          type: string
+          enum:
+          - STRING
+          - INT64
+          - NUMERIC
+          - BIGNUMERIC
+          - BOOL
+          - DATE
+          - TIMESTAMP
+        value_utf8_base64:
+          type: string
+          nullable: true
+          maxLength: 4096
+    DerivedAnalysisRequest:
+      type: object
+      x-go-type: analytics.DerivationRequest
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+      additionalProperties: false
+      required:
+      - family
+      - start
+      - end
+      - timezone
+      - grain
+      - dimensions
+      - filters
+      properties:
+        family:
+          type: string
+          enum:
+          - time_series
+          - segment_breakdown
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        timezone:
+          type: string
+          maxLength: 200
+        grain:
+          type: string
+          enum:
+          - day
+          - week_sunday
+          - week_monday
+          - month
+        dimensions:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+          maxItems: 2
+        filters:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/DerivedBaseScalar'
+          maxProperties: 16
+    DerivedQuerySource:
+      type: object
+      additionalProperties: false
+      required:
+      - scope
+      - capability_id
+      - source_revision
+      - table
+      properties:
+        scope:
+          $ref: '#/components/schemas/AnalyticalSourceScope'
+        capability_id:
+          $ref: '#/components/schemas/WorkflowId'
+        source_revision:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        table:
+          $ref: '#/components/schemas/AnalyticalTable'
+    DerivedReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - scope
+      - job
+      - request_digest
+      - state
+      - usage
+      - referenced_tables
+      - started_at
+      - ended_at
+      - snapshot
+      properties:
+        scope:
+          $ref: '#/components/schemas/AnalyticalSourceScope'
+        job:
+          $ref: '#/components/schemas/AnalyticalJob'
+        request_digest:
+          type: string
+          maxLength: 64
+        state:
+          type: string
+          enum:
+          - unknown
+          - pending
+          - running
+          - cancel_requested
+          - succeeded
+          - failed
+          - cancelled
+        usage:
+          type: object
+          additionalProperties: false
+          required:
+          - estimated_bytes
+          - processed_bytes
+          - billed_bytes
+          properties:
+            estimated_bytes:
+              type: integer
+              format: int64
+              minimum: 0
+              nullable: true
+            processed_bytes:
+              type: integer
+              format: int64
+              minimum: 0
+              nullable: true
+            billed_bytes:
+              type: integer
+              format: int64
+              minimum: 0
+              nullable: true
+        referenced_tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticalTable'
+          maxItems: 480
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        snapshot:
+          type: string
+          enum:
+          - unknown
+        result_hash:
+          type: string
+          maxLength: 64
+        failure_reason:
+          type: string
+          enum:
+          - stopped
+          - accessDenied
+          - billingTierLimitExceeded
+          - quotaExceeded
+          - resourcesExceeded
+          - invalidQuery
+          - backendError
+          - rateLimitExceeded
+          - provider_error
+    DerivedQueryObservation:
+      type: object
+      additionalProperties: false
+      required:
+      - sequence
+      - digest
+      - recorded_at
+      - observation
+      properties:
+        sequence:
+          type: integer
+          format: int64
+          minimum: 1
+        digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        recorded_at:
+          type: string
+          format: date-time
+        observation:
+          type: object
+          additionalProperties: false
+          required:
+          - version
+          - action
+          - receipt
+          properties:
+            version:
+              type: string
+              enum:
+              - query-observation/v1
+            action:
+              type: string
+              enum:
+              - submit
+              - inspect
+              - cancel
+              - results
+            receipt:
+              $ref: '#/components/schemas/DerivedReceipt'
+    DerivedQueryOutput:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - tenant_id
+      - run_id
+      - input_sha256
+      - binding_digest
+      - query_number
+      - observation
+      properties:
+        version:
+          type: string
+          enum:
+          - analysis-operation/v2
+        tenant_id:
+          type: integer
+          format: int64
+          minimum: 1
+        run_id:
+          $ref: '#/components/schemas/WorkflowId'
+        input_sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        binding_digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        query_number:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 3
+        observation:
+          $ref: '#/components/schemas/DerivedQueryObservation'
+    DerivedOutputDeclaration:
+      type: object
+      additionalProperties: false
+      required:
+      - role
+      - value_type
+      - units
+      - dimensions
+      properties:
+        role:
+          type: string
+          enum:
+          - primary
+          - comparison
+        value_type:
+          type: string
+          enum:
+          - INT64
+          - NUMERIC
+          - BIGNUMERIC
+        units:
+          type: string
+          maxLength: 100
+        dimensions:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+          maxItems: 2
+    DerivedQuerySelection:
+      type: object
+      additionalProperties: false
+      required:
+      - query_number
+      - action
+      - inspection
+      - artifact
+      properties:
+        query_number:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 3
+        action:
+          type: string
+          enum:
+          - results
+          - inspect
+        inspection:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 3600
+        artifact:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+    DerivedPoint:
+      type: object
+      additionalProperties: false
+      required:
+      - claim_id
+      - bucket_start
+      - dimensions
+      - value
+      - source_rows
+      - value_rows
+      properties:
+        claim_id:
+          type: string
+          pattern: ^ac_[0-9a-f]{64}$
+        bucket_start:
+          type: string
+          format: date
+          nullable: true
+        dimensions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticalScalar'
+          maxItems: 2
+        value:
+          $ref: '#/components/schemas/AnalyticalScalar'
+        source_rows:
+          type: string
+          pattern: ^[0-9]+$
+          nullable: true
+        value_rows:
+          type: string
+          pattern: ^[0-9]+$
+          nullable: true
+    DerivedCoverage:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_buckets
+      - observed_buckets
+      - source_rows
+      - value_rows
+      - completeness
+      properties:
+        expected_buckets:
+          type: integer
+          format: int64
+          minimum: 0
+        observed_buckets:
+          type: integer
+          format: int64
+          minimum: 0
+        source_rows:
+          type: string
+          pattern: ^[0-9]+$
+          nullable: true
+        value_rows:
+          type: string
+          pattern: ^[0-9]+$
+          nullable: true
+        completeness:
+          type: string
+          enum:
+          - unknown
+    DerivedResultFinding:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - column
+      - row
+      - value
+      properties:
+        code:
+          type: string
+          maxLength: 200
+        column:
+          type: string
+          maxLength: 200
+        row:
+          type: integer
+          format: int64
+          minimum: 0
+          nullable: true
+        value:
+          allOf:
+          - $ref: '#/components/schemas/AnalyticalScalar'
+          nullable: true
+    DerivedQueryAssessment:
+      type: object
+      additionalProperties: false
+      required:
+      - query_number
+      - observation_digest
+      - result_hash
+      - state
+      - findings
+      properties:
+        query_number:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 3
+        observation_digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        result_hash:
+          type: string
+          maxLength: 64
+        state:
+          type: string
+          enum:
+          - verified
+          - pending_verification
+          - failed
+          nullable: true
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/DerivedResultFinding'
+          maxItems: 30000
+    DerivedResultChecker:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - version
+      - executable_sha256
+      - configuration_sha256
+      properties:
+        id:
+          type: string
+          enum:
+          - phoenix.analytics-result
+        version:
+          type: string
+          enum:
+          - '1'
+        executable_sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        configuration_sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+    DerivedResultAssessment:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - tenant_id
+      - run_id
+      - input_sha256
+      - plan
+      - derivation
+      - checker
+      - queries
+      properties:
+        version:
+          type: string
+          enum:
+          - analysis-result-check/v1
+        tenant_id:
+          type: integer
+          format: int64
+          minimum: 1
+        run_id:
+          $ref: '#/components/schemas/WorkflowId'
+        input_sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        plan:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        derivation:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        checker:
+          $ref: '#/components/schemas/DerivedResultChecker'
+        queries:
+          type: array
+          items:
+            $ref: '#/components/schemas/DerivedQueryAssessment'
+          maxItems: 3
+    DerivedQueryAnswer:
+      type: object
+      additionalProperties: false
+      required:
+      - selection
+      - claim_binding
+      - query
+      - output
+      - sources
+      - sql
+      - parameters
+      - points
+      - coverage
+      properties:
+        selection:
+          $ref: '#/components/schemas/DerivedQuerySelection'
+        claim_binding:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        query:
+          $ref: '#/components/schemas/DerivedQueryOutput'
+        output:
+          $ref: '#/components/schemas/DerivedOutputDeclaration'
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/DerivedQuerySource'
+          maxItems: 480
+        sql:
+          type: string
+          maxLength: 32768
+        parameters:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - name
+            - type
+            - value
+            properties:
+              name:
+                type: string
+                maxLength: 200
+              type:
+                type: string
+                maxLength: 200
+              value:
+                type: string
+                nullable: true
+          maxItems: 100
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/DerivedPoint'
+          maxItems: 10000
+        coverage:
+          $ref: '#/components/schemas/DerivedCoverage'
+    DerivedAnalyticalAnswer:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - input
+      - metric
+      - request
+      - team_defaults
+      - plan
+      - derivation
+      - result_assessment
+      - state
+      - completion
+      - queries
+      - as_of
+      - as_of_reason
+      - reproducibility
+      - independent_corroboration
+      - human_endorsement
+      properties:
+        version:
+          type: string
+          enum:
+          - analytical-answer/v2
+        input:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        metric:
+          $ref: '#/components/schemas/MetricRecord'
+        request:
+          $ref: '#/components/schemas/DerivedAnalysisRequest'
+        team_defaults:
+          allOf:
+          - $ref: '#/components/schemas/AnalyticsTeamDefaultsRecord'
+          nullable: true
+        plan:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        derivation:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        result_assessment:
+          $ref: '#/components/schemas/DerivedResultAssessment'
+        state:
+          type: string
+          enum:
+          - verified
+          - pending_verification
+          - failed
+          nullable: true
+        completion:
+          type: string
+          enum:
+          - complete
+          - incomplete
+        queries:
+          type: array
+          items:
+            $ref: '#/components/schemas/DerivedQueryAnswer'
+          maxItems: 3
+        as_of:
+          type: string
+          format: date-time
+          nullable: true
+        as_of_reason:
+          type: string
+          enum:
+          - no_source_watermark
+        reproducibility:
+          type: string
+          enum:
+          - unknown
+        independent_corroboration:
+          type: string
+          enum:
+          - unknown
+        human_endorsement:
+          type: string
+          enum:
+          - none
+      x-go-type: analytics.DerivedAnswer
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    AnalysisDerivationAssessment:
+      type: object
+      additionalProperties: false
+      required: [version, tenant_id, run_id, input_sha256, plan_sha256, metric_id, metric_version, metric_digest, checker, queries, state]
+      x-go-type: analytics.AnalysisDerivation
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+      properties:
+        version:
+          type: string
+          enum: [analysis-derivation/v1]
+        tenant_id:
+          type: integer
+          format: int64
+        run_id:
+          $ref: '#/components/schemas/WorkflowId'
+        input_sha256:
+          type: string
+        plan_sha256:
+          type: string
+        metric_id:
+          type: string
+        metric_version:
+          type: integer
+          format: int64
+        metric_digest:
+          type: string
+        state:
+          type: string
+          enum: [verified, pending_verification, failed, out_of_scope, not_executable]
+        checker:
+          type: object
+          additionalProperties: false
+          required: [id, version, executable_sha256, parser_module, parser_version, configuration_sha256]
+          properties:
+            id:
+              type: string
+            version:
+              type: string
+            executable_sha256:
+              type: string
+            parser_module:
+              type: string
+            parser_version:
+              type: string
+            configuration_sha256:
+              type: string
+        queries:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            type: object
+            additionalProperties: false
+            required: [number, state, differences]
+            properties:
+              number:
+                type: integer
+              state:
+                type: string
+                enum: [verified, pending_verification, failed, out_of_scope, not_executable]
+              differences:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AnalysisDerivationDifference'
+    AnalysisDerivationDifference:
+      type: object
+      additionalProperties: false
+      required: [code, base_path, base_span, query_span, before_utf8_base64, after_utf8_base64]
+      properties:
+        code:
+          type: string
+        base_path:
+          type: string
+          nullable: true
+        base_span:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/AnalysisDerivationSpan'
+        query_span:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/AnalysisDerivationSpan'
+        before_utf8_base64:
+          type: string
+          nullable: true
+        after_utf8_base64:
+          type: string
+          nullable: true
+    AnalysisDerivationSpan:
+      type: object
+      additionalProperties: false
+      required: [start, end]
+      properties:
+        start:
+          type: integer
+          minimum: 0
+        end:
+          type: integer
+          minimum: 0
+    DerivedClaimQuery:
+      type: object
+      additionalProperties: false
+      required:
+      - selection
+      - claim_binding
+      - query
+      - output
+      - sources
+      - sql
+      - parameters
+      - coverage
+      properties:
+        selection:
+          $ref: '#/components/schemas/DerivedQuerySelection'
+        claim_binding:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        query:
+          $ref: '#/components/schemas/DerivedQueryOutput'
+        output:
+          $ref: '#/components/schemas/DerivedOutputDeclaration'
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/DerivedQuerySource'
+          maxItems: 480
+        sql:
+          type: string
+          maxLength: 32768
+        parameters:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - name
+            - type
+            - value
+            properties:
+              name:
+                type: string
+                maxLength: 200
+              type:
+                type: string
+                maxLength: 200
+              value:
+                type: string
+                nullable: true
+          maxItems: 100
+        coverage:
+          $ref: '#/components/schemas/DerivedCoverage'
+    DerivedAnalyticalClaim:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - input
+      - metric
+      - request
+      - plan
+      - derivation
+      - result_assessment
+      - answer_state
+      - answer_completion
+      - point
+      - query
+      - as_of
+      - as_of_reason
+      - reproducibility
+      - independent_corroboration
+      - human_endorsement
+      properties:
+        version:
+          type: string
+          enum:
+          - analytical-claim/v2
+        input:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        metric:
+          $ref: '#/components/schemas/MetricRecord'
+        request:
+          $ref: '#/components/schemas/DerivedAnalysisRequest'
+        plan:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        derivation:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        result_assessment:
+          $ref: '#/components/schemas/DerivedResultAssessment'
+        answer_state:
+          type: string
+          enum:
+          - verified
+          - pending_verification
+          - failed
+          nullable: true
+        answer_completion:
+          type: string
+          enum:
+          - complete
+          - incomplete
+        point:
+          $ref: '#/components/schemas/DerivedPoint'
+        query:
+          $ref: '#/components/schemas/DerivedClaimQuery'
+        as_of:
+          type: string
+          format: date-time
+          nullable: true
+        as_of_reason:
+          type: string
+          enum:
+          - no_source_watermark
+        reproducibility:
+          type: string
+          enum:
+          - unknown
+        independent_corroboration:
+          type: string
+          enum:
+          - unknown
+        human_endorsement:
+          type: string
+          enum:
+          - none
+      x-go-type: analytics.DerivedClaim
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    AnalysisReviewParticipant:
+      type: object
+      additionalProperties: false
+      required:
+      - principal_id
+      - realm_id
+      - display_name
+      properties:
+        principal_id:
+          $ref: '#/components/schemas/WorkflowId'
+        realm_id:
+          $ref: '#/components/schemas/WorkflowId'
+        display_name:
+          type: string
+      x-go-type: analytics.ReviewParticipant
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    AnalysisReviewDecision:
+      type: object
+      additionalProperties: false
+      required:
+      - decision_id
+      - decision
+      - steward_policy
+      - evidence_max_age_seconds
+      - reason
+      - by
+      - at
+      properties:
+        decision_id:
+          $ref: '#/components/schemas/WorkflowId'
+        decision:
+          type: string
+          enum:
+          - approved
+          - rejected
+        steward_policy:
+          type: string
+          enum:
+          - tenant_admin_default
+          - team_stewards
+        evidence_max_age_seconds:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 604800
+        reason:
+          type: string
+          maxLength: 2000
+          minLength: 1
+        by:
+          $ref: '#/components/schemas/AnalysisReviewParticipant'
+        at:
+          type: string
+          format: date-time
+      x-go-type: analytics.AnalysisReviewDecision
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    AnalysisReviewWithdrawal:
+      type: object
+      additionalProperties: false
+      required:
+      - withdrawal_id
+      - authority
+      - reason
+      - by
+      - at
+      properties:
+        withdrawal_id:
+          $ref: '#/components/schemas/WorkflowId'
+        authority:
+          type: string
+          enum:
+          - tenant_admin_default
+          - team_stewards
+          - original_reviewer
+        reason:
+          type: string
+          maxLength: 2000
+          minLength: 1
+        by:
+          $ref: '#/components/schemas/AnalysisReviewParticipant'
+        at:
+          type: string
+          format: date-time
+      x-go-type: analytics.AnalysisReviewWithdrawal
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    AnalysisReview:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - review_id
+      - sequence
+      - publication
+      - team_id
+      - requested_by
+      - reason
+      - requested_at
+      - decision
+      - withdrawal
+      properties:
+        version:
+          type: string
+          enum:
+          - analysis-review/v1
+        review_id:
+          $ref: '#/components/schemas/WorkflowId'
+        sequence:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        publication:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        team_id:
+          $ref: '#/components/schemas/WorkflowId'
+        requested_by:
+          $ref: '#/components/schemas/AnalysisReviewParticipant'
+        reason:
+          type: string
+          maxLength: 2000
+        requested_at:
+          type: string
+          format: date-time
+        decision:
+          allOf:
+          - $ref: '#/components/schemas/AnalysisReviewDecision'
+          nullable: true
+        withdrawal:
+          allOf:
+          - $ref: '#/components/schemas/AnalysisReviewWithdrawal'
+          nullable: true
+      x-go-type: analytics.AnalysisReview
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    AnalysisEvidenceAge:
+      type: object
+      additionalProperties: false
+      required:
+      - state
+      - reason
+      - observed_at
+      - expires_at
+      - max_age_seconds
+      properties:
+        state:
+          type: string
+          enum:
+          - within_bound
+          - stale
+          - unknown
+        reason:
+          type: string
+          enum:
+          - original_job_observations
+          - invalid_policy
+          - observation_unavailable
+        observed_at:
+          type: string
+          format: date-time
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        max_age_seconds:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 604800
+      x-go-type: analytics.AnalysisEvidenceAge
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    AnalysisReviewAssessment:
+      type: object
+      additionalProperties: false
+      required:
+      - state
+      - endorsement
+      - evidence_age
+      - endorsement_eligible
+      properties:
+        state:
+          type: string
+          enum:
+          - unknown
+          - failed
+          - incomplete
+          - withdrawn
+          - rejected
+          - stale
+          - verified
+          - pending_verification
+        endorsement:
+          type: string
+          enum:
+          - none
+          - pending
+          - approved
+          - rejected
+          - withdrawn
+        evidence_age:
+          $ref: '#/components/schemas/AnalysisEvidenceAge'
+        endorsement_eligible:
+          type: boolean
+      x-go-type: analytics.AnalysisReviewAssessment
+      x-go-type-import:
+        name: analytics
+        path: github.com/satiyap/phoenix/internal/analytics
+    AnalysisReviewView:
+      type: object
+      additionalProperties: false
+      required:
+      - publication
+      - review
+      - assessment
+      - steward_policy
+      - current_method
+      - can_request
+      - can_decide
+      - can_approve
+      - can_withdraw
+      properties:
+        publication:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        review:
+          allOf:
+          - $ref: '#/components/schemas/AnalysisReview'
+          nullable: true
+        assessment:
+          $ref: '#/components/schemas/AnalysisReviewAssessment'
+        steward_policy:
+          type: string
+          enum:
+          - tenant_admin_default
+          - team_stewards
+        current_method:
+          type: boolean
+        can_request:
+          type: boolean
+        can_decide:
+          type: boolean
+        can_approve:
+          type: boolean
+        can_withdraw:
+          type: boolean
+      x-go-type: insightsdb.AnalysisReviewView
+      x-go-type-import:
+        name: insightsdb
+        path: github.com/satiyap/phoenix/internal/store/pg/insightsdb
+    AnalysisReviewPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - next_before_sequence
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/AnalysisReview'
+        next_before_sequence:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+          nullable: true
+          x-go-type: "*int64"
+    RequestAnalysisReview:
+      type: object
+      additionalProperties: false
+      required:
+      - reason
+      properties:
+        reason:
+          type: string
+          maxLength: 2000
+    DecideAnalysisReview:
+      type: object
+      additionalProperties: false
+      required:
+      - publication
+      - decision
+      - reason
+      properties:
+        publication:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        decision:
+          type: string
+          enum:
+          - approved
+          - rejected
+        reason:
+          type: string
+          maxLength: 2000
+          minLength: 1
+    WithdrawAnalysisReview:
+      type: object
+      additionalProperties: false
+      required:
+      - publication
+      - reason
+      properties:
+        publication:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        reason:
+          type: string
+          maxLength: 2000
+          minLength: 1
+    NumericComparison:
+      type: object
+      additionalProperties: false
+      required: [state, reason, difference, allowance, left_display, right_display]
+      properties:
+        state:
+          type: string
+          enum: [equal, within_tolerance, different, unknown, not_comparable]
+        reason:
+          type: string
+        difference:
+          type: string
+          nullable: true
+        allowance:
+          type: string
+          nullable: true
+        left_display:
+          type: string
+          nullable: true
+        right_display:
+          type: string
+          nullable: true
+    ClaimComparisonSubject:
+      type: object
+      additionalProperties: false
+      required: [publication, claim, review, assessment, current_method, source_lineage]
+      properties:
+        publication:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        claim:
+          $ref: '#/components/schemas/DerivedAnalyticalClaim'
+        review:
+          allOf:
+          - $ref: '#/components/schemas/AnalysisReview'
+          nullable: true
+        assessment:
+          $ref: '#/components/schemas/AnalysisReviewAssessment'
+        current_method:
+          type: boolean
+        source_lineage:
+          $ref: '#/components/schemas/QueryLineageView'
+    ClaimComparison:
+      type: object
+      additionalProperties: false
+      required: [version, assessed_at, checker, left, right, numeric, source_relationship, independent_corroboration]
+      properties:
+        version:
+          type: string
+          enum: [analytical-comparison/v1]
+        assessed_at:
+          type: string
+          format: date-time
+        checker:
+          type: object
+          additionalProperties: false
+          required: [id, version, executable_sha256, configuration_sha256]
+          properties:
+            id:
+              type: string
+              enum: [phoenix.analytics-comparison]
+            version:
+              type: string
+              enum: ['1']
+            executable_sha256:
+              type: string
+              pattern: '^[0-9a-f]{64}$'
+            configuration_sha256:
+              type: string
+              pattern: '^[0-9a-f]{64}$'
+        left:
+          $ref: '#/components/schemas/ClaimComparisonSubject'
+        right:
+          $ref: '#/components/schemas/ClaimComparisonSubject'
+        numeric:
+          $ref: '#/components/schemas/NumericComparison'
+        source_relationship:
+          type: string
+          enum: [shared, independent, unknown]
+        independent_corroboration:
+          type: string
+          enum: [agreement, disagreement, unknown]
+      x-go-type: insightsdb.ClaimComparison
+      x-go-type-import:
+        name: insightsdb
+        path: github.com/satiyap/phoenix/internal/store/pg/insightsdb
+    AnalyticalClaimView:
+      type: object
+      additionalProperties: false
+      required: [publication, claim, derivation_assessment, current_method, source_lineage]
+      properties:
+        source_lineage:
+          $ref: '#/components/schemas/QueryLineageView'
+        publication:
+          description: The actual committed final answer artifact containing this point. Claim reads reproduce its complete evidence before selecting a point.
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        claim:
+          $ref: '#/components/schemas/DerivedAnalyticalClaim'
+        derivation_assessment:
+          $ref: '#/components/schemas/AnalysisDerivationAssessment'
+        current_method:
+          type: boolean
+          description: Current approved-method eligibility, separate from historical evidence, freshness and endorsement.
+    AnalyticalAnswerPayload:
+      oneOf:
+      - $ref: '#/components/schemas/AnalyticalAnswer'
+      - $ref: '#/components/schemas/DerivedAnalyticalAnswer'
+      x-go-type: json.RawMessage
+    AnalyticalStatus:
+      type: object
+      additionalProperties: false
+      required: [version, input, metric, request, state]
+      properties:
+        version:
+          type: string
+          enum: [analytical-status/v1]
+        input:
+          $ref: '#/components/schemas/WorkflowArtifactRef'
+        metric:
+          $ref: '#/components/schemas/MetricRecord'
+        request:
+          $ref: '#/components/schemas/DerivedAnalysisRequest'
+        state:
+          type: string
+          enum: [queued, running, waiting_input, succeeded, failed, cancelled, indeterminate, cancelling, expired, incompatible]
+        failure_reason:
+          type: string
+          enum: [source_unavailable, credential_unavailable, cancelled, deadline, access_revoked, model_failed, attempts_exhausted, incompatible, dispatch_failed, review_rejected, query_failed, query_unknown, result_unavailable]
+        derivation_assessment:
+          description: Present only after a successful committed checker step, reproduced under current reader access. This is not a result verification or a published answer.
+          $ref: '#/components/schemas/AnalysisDerivationAssessment'
     AnalyticalAnswerView:
       type: object
       additionalProperties: false
@@ -1496,8 +3482,11 @@ components:
       - display
       properties:
         display: {$ref: '#/components/schemas/AnalyticalDisplayReceipt'}
+        derivation_assessment:
+          description: Present for every v2 answer; reproduced from the exact committed plan and checker artifact under current reader access. Separate from historical answer bytes and result checks.
+          $ref: '#/components/schemas/AnalysisDerivationAssessment'
         answer:
-          $ref: '#/components/schemas/AnalyticalAnswer'
+          $ref: '#/components/schemas/AnalyticalAnswerPayload'
         current_method:
           type: boolean
           description: "Whether the published method remains the metric\u2019s current approved version. This\
@@ -1561,7 +3550,7 @@ components:
         metric: {$ref: '#/components/schemas/MetricRecord'}
         clarification: {$ref: '#/components/schemas/QuestionClarification'}
         next_run_id: {$ref: '#/components/schemas/WorkflowId'}
-        next_workflow_type: {type: string, enum: [analytics-question/v1, analytics-query/v1]}
+        next_workflow_type: {type: string, enum: [analytics-question/v1, analytics-query/v1, analytics-query/v2]}
         error_code: {type: string}
     ReplyToQuestion:
       type: object
@@ -1583,7 +3572,7 @@ components:
           enum: [time_series, segment_breakdown]
         grain:
           type: string
-          enum: [day, week, month]
+          enum: [day, week, week_sunday, week_monday, month]
         start:
           type: string
           format: date
@@ -1630,7 +3619,7 @@ components:
           $ref: '#/components/schemas/WorkflowId'
         workflow_type:
           type: string
-          enum: [analytics-query/v1]
+          enum: [analytics-query/v1, analytics-query/v2]
         input:
           $ref: '#/components/schemas/WorkflowArtifactRef'
     SubmitWorkflow:
@@ -1727,18 +3716,6 @@ components:
         content:
           type: string
           description: Exact stored UTF-8 bytes; JSON artifacts contain the versioned cited extraction record.
-    WorkflowBudgetPage:
-      type: object
-      additionalProperties: false
-      required:
-      - items
-      properties:
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/WorkflowReservation'
-        next_cursor:
-          type: string
     MetricSource:
       type: object
       additionalProperties: false
@@ -1775,6 +3752,40 @@ components:
           type: string
           minLength: 1
           maxLength: 2000
+    MetricNumericPolicy:
+      type: object
+      additionalProperties: false
+      required: [version, quantity, currency, display_scale, rounding]
+      properties:
+        version:
+          type: string
+          enum: [metric-numeric-policy/v1]
+        quantity:
+          type: string
+          enum: [count, currency]
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          nullable: true
+        absolute_tolerance:
+          type: string
+          maxLength: 256
+          description: Omission selects exact comparison with zero tolerance; explicit null is invalid.
+        relative_tolerance:
+          type: string
+          maxLength: 256
+          description: Omission selects exact comparison with zero tolerance; explicit null is invalid.
+        display_scale:
+          type: integer
+          minimum: 0
+          maximum: 38
+        rounding:
+          type: string
+          enum: [half_even]
+      x-go-type: knowledge.NumericPolicy
+      x-go-type-import:
+        name: knowledge
+        path: github.com/satiyap/phoenix/internal/knowledge
     MetricDefinition:
       type: object
       additionalProperties: false
@@ -1807,6 +3818,8 @@ components:
           minLength: 1
           maxLength: 200
           pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        numeric_policy:
+          $ref: '#/components/schemas/MetricNumericPolicy'
         calculation:
           type: object
           required:
@@ -2662,6 +4675,698 @@ components:
       x-go-type-import:
         name: contextrecord
         path: github.com/satiyap/phoenix/internal/contextrecord
+    ContextReleaseImportSourceRequirement:
+      type: object
+      additionalProperties: false
+      required:
+      - connection_id
+      - project
+      - dataset
+      - table
+      properties:
+        connection_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        project:
+          type: string
+          nullable: true
+          maxLength: 1024
+        dataset:
+          type: string
+          nullable: true
+          maxLength: 1024
+        table:
+          type: string
+          maxLength: 1024
+      x-go-type: contextrecord.ReleaseImportSourceRequirement
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    ContextReleaseImportMetricRequirement:
+      type: object
+      additionalProperties: false
+      required:
+      - metric_id
+      - version
+      - digest
+      - record_path
+      - record_sha256
+      - name
+      - owner_principal_id
+      - calculation_kind
+      - sources
+      - diagnostics
+      properties:
+        metric_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        record_path:
+          type: string
+          maxLength: 4096
+        record_sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        name:
+          type: string
+          maxLength: 200
+        owner_principal_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+          nullable: true
+        calculation_kind:
+          type: string
+          enum:
+          - bigquery.base/v1
+          - bigquery.recipe/v1
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextReleaseImportSourceRequirement'
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextDiagnostic'
+      x-go-type: contextrecord.ReleaseImportMetricRequirement
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    ContextReleaseImportRequirements:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - receipt
+      - metrics
+      properties:
+        version:
+          type: string
+          enum:
+          - release-import-requirements/v1
+        receipt:
+          $ref: '#/components/schemas/ContextReleaseImportReceipt'
+        metrics:
+          type: array
+          maxItems: 20000
+          items:
+            $ref: '#/components/schemas/ContextReleaseImportMetricRequirement'
+      x-go-type: contextrecord.ReleaseImportRequirements
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    WarehouseLineageScope:
+      type: object
+      additionalProperties: false
+      required:
+      - team_id
+      - connection_id
+      - project
+      - dataset
+      - table
+      properties:
+        team_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        connection_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        project:
+          type: string
+          pattern: ^[A-Za-z0-9_-]+$
+          minLength: 1
+          maxLength: 1024
+        dataset:
+          type: string
+          pattern: ^[A-Za-z0-9_-]+$
+          minLength: 1
+          maxLength: 1024
+        table:
+          type: string
+          pattern: ^[A-Za-z0-9_-]+$
+          minLength: 1
+          maxLength: 1024
+      x-go-type: contextrecord.WarehouseLineageScope
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    WarehouseLineageEvidence:
+      type: object
+      additionalProperties: false
+      required:
+      - evidence_id
+      - digest
+      properties:
+        evidence_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      x-go-type: contextrecord.WarehouseLineageEvidence
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    WarehouseLineageBody:
+      type: object
+      additionalProperties: false
+      required:
+      - source
+      - owner_principal_id
+      - state
+      - complete
+      - origin_ids
+      - evidence_ids
+      properties:
+        source:
+          $ref: '#/components/schemas/WarehouseLineageScope'
+        owner_principal_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+          nullable: true
+        state:
+          type: string
+          enum:
+          - active
+          - withdrawn
+        complete:
+          type: boolean
+        origin_ids:
+          type: array
+          maxItems: 1024
+          uniqueItems: true
+          items:
+            type: string
+            pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        evidence_ids:
+          type: array
+          minItems: 1
+          maxItems: 256
+          uniqueItems: true
+          items:
+            type: string
+            pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+      x-go-type: contextrecord.WarehouseLineageBody
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    WarehouseLineageRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - expected_revision
+      - body
+      - reason
+      properties:
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740990
+        body:
+          $ref: '#/components/schemas/WarehouseLineageBody'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      x-go-type: contextrecord.WarehouseLineageRequest
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    WarehouseLineageRecord:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - tenant_id
+      - source_key
+      - revision
+      - body
+      - body_digest
+      - request_digest
+      - previous_digest
+      - evidence
+      - reason
+      - reviewed_by
+      - reviewer_realm_id
+      - reviewed_at
+      - steward_policy
+      - digest
+      properties:
+        version:
+          type: string
+          enum:
+          - warehouse-lineage/v1
+        tenant_id:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        source_key:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        body:
+          $ref: '#/components/schemas/WarehouseLineageBody'
+        body_digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        request_digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        previous_digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          nullable: true
+        evidence:
+          type: array
+          minItems: 1
+          maxItems: 256
+          items:
+            $ref: '#/components/schemas/WarehouseLineageEvidence'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        reviewed_by:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        reviewer_realm_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        reviewed_at:
+          type: string
+          format: date-time
+        steward_policy:
+          type: string
+          enum:
+          - tenant_admin_default
+          - team_stewards
+        digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      x-go-type: contextrecord.WarehouseLineageRecord
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    QueryLineageSource:
+      type: object
+      additionalProperties: false
+      required: [source, revision, digest]
+      properties:
+        source:
+          $ref: '#/components/schemas/WarehouseLineageScope'
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+          nullable: true
+        digest:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          nullable: true
+    QueryLineageSnapshot:
+      type: object
+      additionalProperties: false
+      required: [version, tenant_id, run_id, query_number, intent_fingerprint, team_id, actor_principal_id, actor_realm_id, state, sources, recorded_at, digest]
+      properties:
+        version:
+          type: string
+          enum: [query-source-lineage/v1]
+        tenant_id:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        run_id:
+          type: string
+        query_number:
+          type: integer
+          minimum: 1
+          maximum: 3
+        intent_fingerprint:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+        team_id:
+          type: string
+        actor_principal_id:
+          type: string
+        actor_realm_id:
+          type: string
+        state:
+          type: string
+          enum: [captured, unsupported_actor]
+        sources:
+          type: array
+          minItems: 1
+          maxItems: 480
+          items:
+            $ref: '#/components/schemas/QueryLineageSource'
+        recorded_at:
+          type: string
+          format: date-time
+        digest:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+      x-go-type: contextrecord.QueryLineageSnapshot
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    QueryLineageView:
+      type: object
+      additionalProperties: false
+      required: [snapshot, declarations]
+      properties:
+        snapshot:
+          description: Null when no submission-time snapshot exists; current declarations are never backfilled.
+          allOf:
+          - $ref: '#/components/schemas/QueryLineageSnapshot'
+          nullable: true
+        declarations:
+          type: array
+          maxItems: 480
+          items:
+            $ref: '#/components/schemas/WarehouseLineageView'
+      x-go-type: contextrecord.QueryLineageView
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    WarehouseLineageView:
+      type: object
+      additionalProperties: false
+      required:
+      - record
+      - current
+      - can_review
+      properties:
+        record:
+          allOf:
+          - $ref: '#/components/schemas/WarehouseLineageRecord'
+          nullable: true
+        current:
+          type: boolean
+        can_review:
+          type: boolean
+      x-go-type: contextrecord.WarehouseLineageView
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    ContextReleaseAdmissionRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - receipt_digest
+      - reason
+      - connections
+      - owners
+      properties:
+        receipt_digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        connections:
+          type: object
+          maxProperties: 20000
+          additionalProperties:
+            type: string
+            pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        owners:
+          type: object
+          maxProperties: 20000
+          additionalProperties:
+            type: string
+            pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+      x-go-type: contextrecord.ReleaseAdmissionRequest
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    ContextReleaseImportMapping:
+      type: object
+      additionalProperties: false
+      required:
+      - original_kind
+      - original_id
+      - original_version
+      - original_digest
+      - local_kind
+      - local_id
+      - local_version
+      - local_digest
+      properties:
+        original_kind:
+          type: string
+          enum:
+          - source
+          - metric
+          - concept
+          - relationship
+          - baseline
+          - candidate
+          - decision
+          - evidence
+          - release
+        original_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        original_version:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        original_digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        local_kind:
+          type: string
+          enum:
+          - source
+          - metric
+          - concept
+          - relationship
+          - baseline
+          - candidate
+          - evidence
+        local_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        local_version:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        local_digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      x-go-type: contextrecord.ReleaseImportMapping
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    ContextReleaseImportAdmission:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - tenant_id
+      - import_id
+      - receipt_digest
+      - request
+      - request_digest
+      - members
+      - mappings
+      - created_by
+      - created_realm_id
+      - created_at
+      - digest
+      properties:
+        version:
+          type: string
+          enum:
+          - release-import-admission/v1
+        tenant_id:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        import_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        receipt_digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        request:
+          $ref: '#/components/schemas/ContextReleaseAdmissionRequest'
+        request_digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        members:
+          type: array
+          maxItems: 40000
+          items:
+            type: string
+            pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        mappings:
+          type: array
+          minItems: 1
+          maxItems: 40001
+          items:
+            $ref: '#/components/schemas/ContextReleaseImportMapping'
+        created_by:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        created_realm_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        created_at:
+          type: string
+          format: date-time
+        digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      x-go-type: contextrecord.ReleaseImportAdmission
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
+    ContextReleaseImportReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - tenant_id
+      - import_id
+      - team_id
+      - source
+      - envelope_sha256
+      - envelope_size_bytes
+      - part_count
+      - manifest_sha256
+      - original_release
+      - source_count
+      - record_count
+      - file_count
+      - losses
+      - digest
+      - created_by
+      - created_realm_id
+      - created_at
+      properties:
+        version:
+          type: string
+          enum:
+          - context-release-import/v1
+        tenant_id:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        import_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        team_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        source:
+          type: object
+          additionalProperties: false
+          required:
+          - source_id
+          - version
+          - digest
+          properties:
+            source_id:
+              type: string
+              pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+            version:
+              type: integer
+              format: int64
+              minimum: 1
+              maximum: 1
+            digest:
+              type: string
+              pattern: ^[0-9a-f]{64}$
+        envelope_sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        envelope_size_bytes:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 268435456
+        part_count:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 32
+        manifest_sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        original_release:
+          type: object
+          additionalProperties: false
+          required:
+          - tenant_id
+          - release_id
+          - digest
+          properties:
+            tenant_id:
+              type: integer
+              format: int64
+              minimum: 1
+              maximum: 9007199254740991
+            release_id:
+              type: string
+              pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+            digest:
+              type: string
+              pattern: ^[0-9a-f]{64}$
+        source_count:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 20000
+        record_count:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 20000
+        file_count:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 20000
+        losses:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextDiagnostic'
+        digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        created_by:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        created_realm_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+        created_at:
+          type: string
+          format: date-time
+      x-go-type: contextrecord.ReleaseImportReceipt
+      x-go-type-import:
+        name: contextrecord
+        path: github.com/satiyap/phoenix/internal/contextrecord
     ContextReleaseView:
       additionalProperties: false
       properties:
@@ -3380,6 +6085,188 @@ components:
           items:
             $ref: '#/components/schemas/ContextReleaseMember'
 paths:
+  /v1/metrics/{id}/details:
+    get:
+      tags:
+      - context
+      operationId: getMetricDetails
+      description: Read a metric and separate participant attribution atomically under
+        current human/team/source access. Omit version to prefer the currently approved
+        version. Names are explicitly current directory names, not snapshots at review
+        time. Activation identifies the immutable original context binding only when
+        the complete release is readable; otherwise it is null. Direct native metric
+        approval is identified without inventing a release. Responses are not cacheable.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+      - name: version
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+      responses:
+        '200':
+          description: Exact metric and separately resolved attribution.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricDetails'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/analytical-evidence-limits:
+    get:
+      tags:
+      - analytics
+      operationId: getAnalyticalEvidenceLimits
+      description: Read the current tenant administrator policy or an exact historical
+        version. A null current policy inherits tenant evidence age. Requires a current
+        human tenant administrator; no execution capability. Responses are not cacheable.
+      parameters:
+      - name: version
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+      responses:
+        '200':
+          description: Exact policy, or null when no override has ever been recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvidenceLimitsView'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      tags:
+      - analytics
+      operationId: putAnalyticalEvidenceLimits
+      description: Replace metric and exact warehouse-source evidence-age overrides
+        as a current human tenant administrator. Append immutable reason and actor snapshots.
+        Expected version zero creates the first policy; exact retries recover that next
+        version even after subsequent changes. Rules may tighten but never relax inherited
+        tenant/platform bounds. Empty arrays restore inheritance. This configures evidence
+        eligibility, not source access or a data watermark.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvidenceLimitsWrite'
+      responses:
+        '201':
+          description: Recorded policy version, including exact retry recovery.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvidenceLimitsRecord'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/context/sources:
     get:
       tags:
@@ -4441,6 +7328,646 @@ paths:
                 $ref: '#/components/schemas/Error'
         '503':
           description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/context/warehouse-lineage:
+    get:
+      tags:
+      - knowledge
+      operationId: getWarehouseLineage
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Reviewed source lineage under current source and evidence access.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarehouseLineageView'
+        '401':
+          description: Request refused without a partial record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused without a partial record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused without a partial record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused without a partial record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused without a partial record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused without a partial record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused without a partial record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: team_id
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+      - name: connection_id
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+      - name: project
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_-]+$
+          minLength: 1
+          maxLength: 1024
+      - name: dataset
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_-]+$
+          minLength: 1
+          maxLength: 1024
+      - name: table
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_-]+$
+          minLength: 1
+          maxLength: 1024
+      - name: revision
+        in: query
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+    put:
+      tags:
+      - knowledge
+      operationId: putWarehouseLineage
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Reviewed source lineage under current source and evidence access.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarehouseLineageRecord'
+        '401':
+          description: Request refused without a partial record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused without a partial record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused without a partial record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused without a partial record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused without a partial record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused without a partial record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused without a partial record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WarehouseLineageRequest'
+  /v1/context/release-imports/{id}/requirements:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    get:
+      tags:
+      - knowledge
+      operationId: getContextReleaseImportRequirements
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Incoming external binding requirements derived from the complete
+            retained envelope; no admission or local matching.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextReleaseImportRequirements'
+        '401':
+          description: Requirements unavailable; no partial inventory is returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Requirements unavailable; no partial inventory is returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Requirements unavailable; no partial inventory is returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Requirements unavailable; no partial inventory is returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Requirements unavailable; no partial inventory is returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Requirements unavailable; no partial inventory is returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/context/release-imports/{id}/admission:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    post:
+      tags:
+      - knowledge
+      operationId: admitContextReleaseImport
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Exact canonical admission and immutable mappings; local review
+            remains separate.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextReleaseImportAdmission'
+        '401':
+          description: Request refused without partial admission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused without partial admission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused without partial admission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused without partial admission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused without partial admission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused without partial admission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused without partial admission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContextReleaseAdmissionRequest'
+    get:
+      tags:
+      - knowledge
+      operationId: getContextReleaseImportAdmission
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Exact canonical admission and immutable mappings; local review
+            remains separate.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextReleaseImportAdmission'
+        '401':
+          description: Request refused without partial admission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused without partial admission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused without partial admission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused without partial admission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused without partial admission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused without partial admission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused without partial admission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/context/release-imports/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    put:
+      tags:
+      - knowledge
+      operationId: stageContextReleaseImport
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Retained receipt only; canonical admission and local review remain
+            separate.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextReleaseImportReceipt'
+        '401':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: Retain a validated whole release envelope atomically under current
+        team/source authority. Exact retries preserve the original receipt. No proposals,
+        approvals or grants are created.
+      parameters:
+      - name: team_id
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
+    get:
+      tags:
+      - knowledge
+      operationId: getContextReleaseImport
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Retained receipt only; canonical admission and local review remain
+            separate.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextReleaseImportReceipt'
+        '401':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/context/release-imports/{id}/content:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    get:
+      tags:
+      - knowledge
+      operationId: getContextReleaseImportContent
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      responses:
+        '200':
+          description: Exact original retained envelope.
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+                enum:
+                - attachment; filename=phoenix-release-import.zip
+        '401':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused without partial retained data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/context/releases/{id}/export:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$
+    get:
+      tags:
+      - knowledge
+      operationId: exportContextRelease
+      description: Export the exact release and transitive context under current human, team and source access.
+        The versioned OKF envelope preserves original bytes and reports representational loss. Imported history
+        is external evidence, never transferable approval. No partial content is returned on refusal.
+      security:
+      - orySession: []
+      x-phoenix-authority: authenticated-human
+      parameters:
+      - name: mode
+        in: query
+        schema:
+          type: string
+          enum: [strict, lossy]
+          default: strict
+      responses:
+        '200':
+          description: Complete phoenix-okf-release-export/v1 archive. Cache-Control is no-store.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+                enum: ['attachment; filename=phoenix-context-release.zip']
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Export refused without partial content.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Export refused without partial content.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Export refused without partial content.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Export refused without partial content.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Export refused without partial content.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Export refused without partial content.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Export refused without partial content.
           content:
             application/json:
               schema:
@@ -5703,6 +9230,56 @@ paths:
                   items:
                     type: array
                     items: { $ref: '#/components/schemas/Connection' }
+    post:
+      tags: [connections]
+      operationId: createConnection
+      security: [{orySession: []}]
+      description: |
+        A current tenant administrator tests and adds a BigQuery connection for an active
+        team. Credential storage must be currently verified before testing and at save.
+        The service-account key is write-only and never returned or recorded in audit.
+        A failed test saves nothing and returns the connector diagnostic. Success commits
+        the sealed credential, connection, last successful test and attributed reasoned
+        Admin event atomically. The request supplies no credential reference or test result.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BigQueryConnectionCreate' }
+      responses:
+        '201':
+          description: Connection saved after a successful test
+          content: { application/json: { schema: { $ref: '#/components/schemas/Connection' } } }
+        '403':
+          description: Current signed-in tenant administrator required
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
+        '409':
+          description: Credential storage unavailable or team archived
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '422':
+          description: Invalid proposed connection or connector test failed; nothing saved
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '503':
+          description: Connector unavailable; nothing saved
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  /v1/connections/setup:
+    get:
+      tags: [connections]
+      operationId: getConnectionSetup
+      security: [{orySession: []}]
+      description: |
+        Current signed-in tenant administrator reads whether the add flow is available.
+        Missing, stale or failed credential-storage evidence, missing sealing support or a
+        missing BigQuery tester disables adding with a reason. Makes no provider requests.
+        This read does not authorize a later mutation; creation rechecks current state.
+      responses:
+        '200':
+          description: Current setup availability
+          content: { application/json: { schema: { $ref: '#/components/schemas/ConnectionSetup' } } }
+        '403':
+          description: Current signed-in tenant administrator required
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
   /v1/connections/{id}/test:
     post:
       tags: [connections]
@@ -6245,6 +9822,114 @@ paths:
                         state: { type: string, enum: [pending, running, done, failed] }
                         detail: { type: string, nullable: true }
         '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
+  /v1/tenants/{id}/capabilities/credential-storage/verify:
+    post:
+      tags: [tenants]
+      operationId: verifyCredentialStorage
+      security: [{orySession: []}]
+      description: |
+        A current platform operator requests bounded server-controlled credential verification
+        against the current configuration and generation. The verifier alone establishes ready
+        after real scoped write/read/decrypt, denial checks and cleanup. No customer warehouse or
+        model is contacted. A stale success cannot replace a newer request or disablement.
+        This verifies credential storage only; it does not establish worker execution readiness.
+      parameters: [{ $ref: '#/components/parameters/RunId' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CredentialVerificationRequest' } } }
+      responses:
+        '200':
+          description: Completed verification, including explicit failed or superseded state
+          content: { application/json: { schema: { $ref: '#/components/schemas/CredentialVerification' } } }
+        '403': { description: Current signed-in platform operator required }
+        '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
+        '409': { description: Configuration or generation changed, or storage is not configured }
+        '422': { description: Invalid verification request }
+  /v1/tenants/{id}/capabilities/credential-storage/disable:
+    post:
+      tags: [tenants]
+      operationId: disableCredentialStorage
+      security: [{orySession: []}]
+      description: A current operator disables credential operations and advances the generation; in-flight verification cannot re-enable it.
+      parameters: [{ $ref: '#/components/parameters/RunId' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CredentialDisableRequest' } } }
+      responses:
+        '204': { description: Disabled and audited }
+        '403': { description: Current signed-in platform operator required }
+        '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
+        '409': { description: Verification generation changed }
+  /v1/tenants/{id}/capabilities/credential-storage/verifications/{verification_id}:
+    get:
+      tags: [tenants]
+      operationId: getCredentialVerification
+      security: [{orySession: []}]
+      parameters:
+        - { $ref: '#/components/parameters/RunId' }
+        - { name: verification_id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      responses:
+        '200':
+          description: Scoped verification history; no probe material or customer credentials
+          content: { application/json: { schema: { $ref: '#/components/schemas/CredentialVerification' } } }
+        '403': { description: Current signed-in platform operator required }
+        '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
+  /v1/tenants/{id}/capabilities/execution/verify:
+    post:
+      tags: [tenants]
+      operationId: verifyExecution
+      security: [{orySession: []}]
+      x-phoenix-authority: platform-operator
+      description: |
+        Atomically enqueue a bounded, model-free worker diagnostic against the serving
+        configuration and expected generation. Only a current platform operator may request it.
+        The server selects the namespace, nonce, verifier identity and deadline; the caller
+        cannot supply ready evidence. Exact retries return the same request. Successful
+        protocol evidence leaves execution pending until placement/isolation is verified.
+      parameters: [{ $ref: '#/components/parameters/RunId' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CredentialVerificationRequest' } } }
+      responses:
+        '202':
+          description: Durable request, or its exact retry, with current diagnostic state
+          content: { application/json: { schema: { $ref: '#/components/schemas/ExecutionDiagnostic' } } }
+        '403': { description: Current signed-in platform operator required }
+        '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
+        '409': { description: Configuration/generation changed or execution diagnostics are unavailable }
+        '422': { description: Invalid diagnostic request }
+  /v1/tenants/{id}/capabilities/execution/disable:
+    post:
+      tags: [tenants]
+      operationId: disableExecution
+      security: [{orySession: []}]
+      x-phoenix-authority: platform-operator
+      description: Disable execution and advance its generation so in-flight diagnostics cannot restore it.
+      parameters: [{ $ref: '#/components/parameters/RunId' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CredentialDisableRequest' } } }
+      responses:
+        '204': { description: Disabled and audited }
+        '403': { description: Current signed-in platform operator required }
+        '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
+        '409': { description: Generation changed }
+        '422': { description: Invalid disable request }
+  /v1/tenants/{id}/capabilities/execution/verifications/{verification_id}:
+    get:
+      tags: [tenants]
+      operationId: getExecutionVerification
+      security: [{orySession: []}]
+      x-phoenix-authority: platform-operator
+      parameters:
+        - { $ref: '#/components/parameters/RunId' }
+        - { name: verification_id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+      responses:
+        '200':
+          description: Operator-scoped diagnostic history without challenge bytes or credentials
+          content: { application/json: { schema: { $ref: '#/components/schemas/ExecutionDiagnostic' } } }
+        '403': { description: Current signed-in platform operator required }
+        '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
   /v1/tenants/{id}/capabilities:
     get:
       tags: [tenants]
@@ -6303,6 +9988,7 @@ paths:
                         configuration_revision:
                           description: what the observation was taken against
                           type: string
+                        generation: { type: integer, format: int64, description: Current verification generation; zero when unobserved. }
                         configuration_in_force:
                           description: |
                             what the tenant is configured to run now. Per capability, not
@@ -7248,52 +10934,6 @@ paths:
                             node is knowledge no agent will ever retrieve, which is
                             usually a mistake in the bundle rather than a decision.
         '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
-  /v1/runs/{id}/cost:
-    get:
-      deprecated: true
-      tags: [runs]
-      operationId: getRunCost
-      summary: Totals for one run; the lower bound and the unpriced count travel together
-      security: [{adminToken: []}, {orySession: []}]
-      description: |
-        Admin only, which is what features/14 already says this is: "cost is currently an
-        operator view. Whether customers see their own spend, and at what granularity, is a
-        product question nobody has answered."
-
-        It had no security requirement, so any authenticated principal could read it --
-        including an AGENT-class token, which is what a run itself holds. That answered the
-        open product question in the permissive direction without anybody choosing, and it
-        let a run read back the accounting about its own execution.
-
-        Making it admin-only does not decide the question. It restores the state the spec
-        describes, so that opening cost to customers stays a deliberate act.
-      parameters: [{ $ref: '#/components/parameters/RunId' }]
-      responses:
-        '503':
-          description: Cost records cannot be safely aggregated because currencies differ.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '200':
-          description: |
-            `priced_nanos_lower_bound` and `unpriced_calls` are BOTH required. A total
-            presented without the unpriced count reads as the run's cost
-            (spec/18-cost.md).
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [priced_nanos_lower_bound, currency, unpriced_calls, calls,
-                           input_tokens, output_tokens, unknown_usage_calls]
-                properties:
-                  priced_nanos_lower_bound: { type: integer }
-                  currency:                 { type: string, description: ISO 4217 }
-                  unpriced_calls:           { type: integer }
-                  calls:                    { type: integer }
-                  input_tokens:             { type: integer }
-                  unknown_usage_calls: { type: integer, description: Calls with unknown input or output token usage; token sums include only observed values. }
-                  output_tokens:            { type: integer }
-        '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
   /v1/skills:
     get:
       tags: [knowledge]
@@ -7564,82 +11204,6 @@ paths:
                             Whether a call to this tool is refused. False for `added`: no
                             pinned definition names it, so nothing can call it anyway.
         '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
-  /v1/cost:
-    get:
-      deprecated: true
-      tags: [cost]
-      operationId: getTenantCost
-      description: |
-        What this customer costs over a window. Screen B5's roll-up. Added 2026-09-05.
-
-        A LOWER BOUND, never a total, and the field is named for what it is. An unpriced
-        model still runs — the tokens are already spent, so refusing to record would destroy
-        evidence — and any aggregate spanning an unpriced record is a lower bound published
-        with its unpriced count. There is deliberately no plain "total" to quote.
-
-        Aggregated over EVERY EPOCH, including superseded ones. A rewind does not un-spend:
-        this is the one place the log's default live-events reading is wrong, and reusing the
-        state fold here is the natural mistake.
-
-        Broken down by model, because "what does this customer cost" is nearly always
-        followed by "and what is driving it".
-      parameters:
-        - name: since
-          in: query
-          required: false
-          description: |
-            RFC3339. Defaults to the start of the current month, because "what does this
-            customer cost this month" is the question that gets asked.
-          schema: { type: string, format: date-time }
-        - name: until
-          in: query
-          required: false
-          schema: { type: string, format: date-time }
-      responses:
-        '503':
-          description: Cost records cannot be safely aggregated because currencies differ.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '200':
-          description: the roll-up
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [since, until, priced_nanos_lower_bound, currency, calls,
-                           unpriced_calls, unknown_usage_calls, runs, by_model]
-                properties:
-                  since: { type: string, format: date-time }
-                  until: { type: string, format: date-time }
-                  priced_nanos_lower_bound:
-                    type: integer
-                    description: |
-                      The sum of what IS priced. A lower bound whenever unpriced_calls is
-                      above zero, and named so it cannot be quoted as a total.
-                  currency: { type: string }
-                  calls:    { type: integer }
-                  unpriced_calls:
-                    type: integer
-                    description: |
-                      How many calls carry no price. Travels WITH the amount, always: an
-                      amount without it is a number somebody will read as complete.
-                  unknown_usage_calls: { type: integer, description: Calls with unknown input or output token usage; token sums include only observed values. }
-                  runs:  { type: integer }
-                  input_tokens:  { type: integer }
-                  output_tokens: { type: integer }
-                  by_model:
-                    type: array
-                    description: what is driving it, heaviest first
-                    items:
-                      type: object
-                      required: [model_ref, priced_nanos_lower_bound, calls, unpriced_calls]
-                      properties:
-                        model_ref: { type: string }
-                        provider:  { type: string }
-                        priced_nanos_lower_bound: { type: integer }
-                        calls: { type: integer }
-                        unpriced_calls: { type: integer }
   /v1/tasks:
     post:
       tags: [tasks]
@@ -8146,6 +11710,466 @@ paths:
         '404': *id001
         '409': *id001
         '503': *id001
+  /v1/analyses/{id}/review:
+    get:
+      tags:
+      - analytics
+      operationId: getAnalysisReview
+      description: Read current review and eligibility for the exact complete v2 publication under current
+        human, team and source access. Original evidence and observation age are preserved. No execution
+        readiness or external provider call is required.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/WorkflowId'
+      responses:
+        '200':
+          description: Read current review and eligibility for the exact complete v2 publication under current
+            human, team and source access. Original evidence and observation age are preserved. No execution
+            readiness or external provider call is required.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisReviewView'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/analyses/{id}/reviews:
+    get:
+      tags:
+      - analytics
+      operationId: listAnalysisReviewHistory
+      description: Read descending append-only review history under current access. Omit before_sequence
+        for the first page. A non-null next_before_sequence may lead to an empty final page.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/WorkflowId'
+      - name: before_sequence
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 100
+      responses:
+        '200':
+          description: Read descending append-only review history under current access. Omit before_sequence
+            for the first page. A non-null next_before_sequence may lead to an empty final page.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisReviewPage'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - analytics
+      operationId: requestAnalysisReview
+      description: Request review of the exact published v2 answer. The current human identity supplies
+        attribution. An exact Idempotency-Key retry recovers its original request; changed intent is refused.
+        Failed, incomplete, stale or unknown evidence cannot start review.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/WorkflowId'
+      - $ref: '#/components/parameters/IdempotencyKeyRequired'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestAnalysisReview'
+      responses:
+        '201':
+          description: Request review of the exact published v2 answer. The current human identity supplies
+            attribution. An exact Idempotency-Key retry recovers its original request; changed intent is
+            refused. Failed, incomplete, stale or unknown evidence cannot start review.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisReview'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/analyses/{id}/reviews/{review_id}/decision:
+    post:
+      tags:
+      - analytics
+      operationId: decideAnalysisReview
+      description: A current team steward, or the default tenant administrator before stewards are configured,
+        approves or rejects the latest pending review against its exact publication. Duplicate and stale
+        decisions conflict. Approval cannot erase failed or missing evidence or renew its age; protective
+        rejection remains possible after expiry.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/WorkflowId'
+      - name: review_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/WorkflowId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecideAnalysisReview'
+      responses:
+        '200':
+          description: A current team steward, or the default tenant administrator before stewards are configured,
+            approves or rejects the latest pending review against its exact publication. Duplicate and stale
+            decisions conflict. Approval cannot erase failed or missing evidence or renew its age; protective
+            rejection remains possible after expiry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisReview'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/analyses/{id}/reviews/{review_id}/withdraw:
+    post:
+      tags:
+      - analytics
+      operationId: withdrawAnalysisReview
+      description: Withdraw an active endorsement with a reason and exact publication. Requires current
+        read/source access and either current stewardship or the original endorser. History remains intact.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/WorkflowId'
+      - name: review_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/WorkflowId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WithdrawAnalysisReview'
+      responses:
+        '200':
+          description: Withdraw an active endorsement with a reason and exact publication. Requires current
+            read/source access and either current stewardship or the original endorser. History remains
+            intact.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisReview'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/analyses/{id}/claims/{claim_id}/compare:
+    post:
+      tags: [analytics]
+      operationId: compareAnalysisClaims
+      description: Compare two reproduced published claims using their reviewed metric policy and currently authorized submission-time lineage. No mutation or external work is performed; historical claims remain unchanged.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/WorkflowId'
+      - name: claim_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^ac_[0-9a-f]{64}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [other_run_id, other_claim_id]
+              properties:
+                other_run_id:
+                  $ref: '#/components/schemas/WorkflowId'
+                other_claim_id:
+                  type: string
+                  pattern: '^ac_[0-9a-f]{64}$'
+      responses:
+        '200':
+          description: Current comparison and both exact evidence sets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimComparison'
+        '401': *id001
+        '403': *id001
+        '404': *id001
+        '409': *id001
+        '422': *id001
+        '503': *id001
+  /v1/analyses/{id}/claims/{claim_id}:
+    get:
+      tags: [analytics]
+      operationId: getAnalysisClaim
+      description: Read an exact point from a published v2 analysis under current human, team and source access. Reproduce the full answer from committed producers and sealed evidence, then select the immutable claim. Preserve the full result assessment used by claim identity and the selected query receipt. Missing claims and legacy analyses return not found; unfinished runs conflict; damaged publication or evidence is unavailable. No claim or endorsement is created by this read.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/WorkflowId'
+      - name: claim_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^ac_[0-9a-f]{64}$'
+      responses:
+        '200':
+          description: The exact claim, committed publication, derivation assessment and current method eligibility.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticalClaimView'
+        '401': *id001
+        '403': *id001
+        '404': *id001
+        '409': *id001
+        '503': *id001
+  /v1/analyses/{id}/status:
+    get:
+      tags:
+      - analytics
+      operationId: getAnalysisStatus
+      description: Read the actual state of a v2 analytical run, its pinned metric/request and any completed derivation check under current team/source access. Available without publication or execution readiness. Missing checks remain absent; committed checks must reproduce exactly. No answer values or result grade are invented.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/WorkflowId'
+      responses:
+        '200':
+          description: The analytical run status and available committed derivation evidence.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticalStatus'
+        '401':
+          description: The analytical answer could not be read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The analytical answer could not be read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: The analytical answer could not be read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: The analytical answer could not be read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: The analytical answer could not be read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/analyses/{id}:
     get:
       tags:
@@ -8347,46 +12371,340 @@ paths:
                   $ref: '#/components/schemas/WorkflowArtifactRef'
                 approve:
                   type: boolean
-  /v1/runs/{id}/workflow/budget:
+  /v1/analytical-reports:
     get:
       tags:
-      - runs
-      operationId: listWorkflowBudget
-      description: Read bounded reservation and actual/unknown usage records under current workflow read
-        authority.
-      responses:
-        '200':
-          description: Successful operation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WorkflowBudgetPage'
-        '401': *id001
-        '403': *id001
-        '404': *id001
-        '409': *id001
-        '422': *id001
-        '503': *id001
+      - analytics
+      operationId: listAnalyticalReports
+      description: List readable current report versions in report ID order. Each item rechecks current human,
+        team and source access and reproduces its evidence. Omit after for the first page; a next_after may lead
+        to an empty final page. No execution capability is required.
       parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          minLength: 1
-          maxLength: 200
-      - name: cursor
+      - name: after
         in: query
         required: false
         schema:
-          type: string
-          minLength: 1
-          maxLength: 200
+          $ref: '#/components/schemas/AnalyticalReportId'
       - name: limit
         in: query
         required: false
         schema:
           type: integer
+          format: int64
           minimum: 1
           maximum: 100
-          default: 50
+          default: 20
+      responses:
+        '200':
+          description: List readable current report versions in report ID order. Each item rechecks current human,
+            team and source access and reproduces its evidence. Omit after for the first page; a next_after may
+            lead to an empty final page. No execution capability is required.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticalReportPage'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - analytics
+      operationId: createAnalyticalReport
+      description: Save an immutable report over an already-published v2 analysis under current access and evidence
+        age. Capture owner, shared profile and saved review; execute no analysis. Exact retries recover the original
+        version.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKeyRequired'
+      responses:
+        '201':
+          description: Save an immutable report over an already-published v2 analysis under current access and
+            evidence age. Capture owner, shared profile and saved review; execute no analysis. Exact retries
+            recover the original version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticalReportRecord'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAnalyticalReport'
+  /v1/analytical-reports/{id}:
+    get:
+      tags:
+      - analytics
+      operationId: getAnalyticalReport
+      description: Read an exact report version or the latest when version is omitted. Return its original answer
+        and saved assessment separately from current eligibility. Recheck current human, team and source access
+        on every read.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/AnalyticalReportId'
+      - name: version
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+      responses:
+        '200':
+          description: Read an exact report version or the latest when version is omitted. Return its original
+            answer and saved assessment separately from current eligibility. Recheck current human, team and
+            source access on every read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticalReportView'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/analytical-reports/{id}/versions:
+    get:
+      tags:
+      - analytics
+      operationId: listAnalyticalReportVersions
+      description: List currently readable immutable report versions in descending order. Each version rechecks
+        its own source evidence. Unknown or wholly unreadable reports return an empty page. A next_before_version
+        may lead to an empty final page.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/AnalyticalReportId'
+      - name: before_version
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: List currently readable immutable report versions in descending order. Each version rechecks
+            its own source evidence. Unknown or wholly unreadable reports return an empty page. A next_before_version
+            may lead to an empty final page.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticalReportVersionPage'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - analytics
+      operationId: appendAnalyticalReportVersion
+      description: Append a report version with an expected current version and current owner or steward authority.
+        Keep stable team, metric and original owner. Select an already-published result, capture the shared profile
+        and require original observations within the current age bound. Exact retries recover the original version.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/AnalyticalReportId'
+      - $ref: '#/components/parameters/IdempotencyKeyRequired'
+      responses:
+        '201':
+          description: Append a report version with an expected current version and current owner or steward
+            authority. Keep stable team, metric and original owner. Select an already-published result, capture
+            the shared profile and require original observations within the current age bound. Exact retries
+            recover the original version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticalReportRecord'
+        '401':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Request refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppendAnalyticalReportVersion'

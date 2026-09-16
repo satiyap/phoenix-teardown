@@ -570,3 +570,41 @@ starts a new trace.
 | `ASSERTED` cannot gate a safety decision | assert-only capability on a safety path | allow it ⇒ unproven claim trusted |
 | Stable `step_id` across replay | replay a step, compare effect keys | counter-based ids ⇒ duplicate execution |
 | One trace id end to end | assert propagation client→plane→driver→harness; the receiving span must have a REMOTE parent | drop the hop-3 environment carrier ⇒ two traces |
+
+
+## Private execution diagnostic profile (#109)
+
+`execution-probe/v1` is a platform-only, model-free use of the existing private Run
+channel. It requires `PHOENIX_EXECUTION_PROBE=1` in the fixed runner's restricted
+environment, with the normal per-spawn run token. Probe and ordinary model/workflow
+configuration are mutually exclusive. The driver retains pinned callback TLS and
+the fixed Python executable; neither an arbitrary command nor a model route is an
+input. This profile does not assert tenant execution readiness.
+
+After verifying the installed SDK files against the packaged manifest, the runner
+accepts one Start with no resume payload and a bounded UTF-8 JSON config (2 KiB).
+It contains exactly `probe_version`, `tenant_id`, `run_id`, `generation`,
+`deadline_unix_millis`, `challenge_sha256` and `sdk_pin_sha256`. IDs are 1–200 ASCII
+letters, digits, underscores or hyphens; tenant and generation are positive signed
+64-bit integers. Both hashes are lowercase SHA-256 hex. The deadline equals Start's
+deadline, is unexpired and at most two minutes ahead. The run ID equals Start's run ID.
+Duplicate keys, unknown fields, invalid scalar types and unexpected control frames
+are refused. Start still authenticates using the per-spawn token.
+
+The next control is Input carrying exactly 32 fresh random challenge bytes. A Cancel
+instead produces one CANCELLED End. The challenge hash must match the config; the
+SDK-manifest hash must match the actual manifest used for the successful startup
+verification. Check the deadline again before completion. No customer data, model
+construction, model call, tool execution or warehouse/network operation is permitted.
+
+Success is exactly one Text Output at `probe/1`, then one SUCCEEDED End. The bounded
+JSON output contains exactly `probe_version: execution-probe-result/v1`, `tenant_id`,
+`run_id`, `generation`, `config_sha256`, `challenge_sha256` and `sdk_pin_sha256`.
+`config_sha256` hashes the exact Start.config bytes, not reserialized JSON. No nonce,
+spawn token or secret is returned. The caller checks every binding, the currently
+expected SDK manifest and its own deadline/cancellation before accepting evidence.
+
+The positive capability verifier must separately bind this diagnostic to persisted
+challenge generation, actual dispatch/lease/result ownership, the authenticated
+worker placement and verified image/protocol/isolation/network evidence. A correct
+challenge response, SDK pin or successful process startup alone cannot publish ready.

@@ -172,13 +172,12 @@ POST /v1/runs/{id}/discard       { "reason": "..." }  → 200, state=discarded
 GET  /v1/runs/{id}
 GET  /v1/runs?state=waiting_input&limit=50&cursor=...
 GET  /v1/runs/{id}/events?since_seq=0
-GET  /v1/runs/{id}/cost
 GET  /v1/runs/{id}/usage
 ```
 
-The deprecated `GET /v1/runs/{id}/cost` returns `priced_nanos_lower_bound` and `unpriced_calls` **as a
-pair**, never one without the other: a total presented alone would read as the run's cost
-when some calls could not be priced ([`18-cost.md`](18-cost.md) §The cost record).
+Priced reporting routes are retired. `GET /v1/runs/{id}/usage` reports observed
+input/output tokens, call counts and explicit unknown usage under current administrator
+authority. Historical monetary records are retained without a public priced projection.
 
 A fresh `cancel` request returns `202` and `cancelling`. The API does not pretend a
 cancel is instantaneous. Queued legacy runs still use discard; queued Temporal workflows
@@ -191,6 +190,28 @@ history grows.
 **There is no endpoint that sets `running`, `expired`, or `indeterminate`.** Per §05
 those are worker- and system-only, and the absence of a route is the enforcement.
 
+### Metric participant attribution
+
+`GET /v1/metrics/{id}/details` returns the exact `MetricRecord` as `record`, plus
+separate `owner`, `recorded_by`, `reviewed_by` and `activation` fields. Optional positive
+`version` pins history; omission uses the existing approved-before-draft selection.
+This read holds current tenant/team and pinned source authority in one transaction.
+It changes neither metric bytes nor the hashes of answers containing those records.
+
+Participants retain the recorded principal and optional realm IDs. Display names come
+from the current tenant directory, explicitly marked `name_basis: current_directory`;
+a missing/empty directory name is null with `not_recorded`. These are not retroactive
+name snapshots. An absent assigned owner remains null, and the recorder is not inferred
+to own the business definition. Recorded review reason/time stay in the metric record.
+
+Context activation follows the immutable `context_metric_bindings` row to its original
+release/candidate/decision, verifies that binding against the exact metric review, and
+rechecks access to the complete release before exposing its publisher, time, ID or digest.
+An unreadable activation is null without revealing its identifiers or substituting the
+reviewer as publisher. Direct native metric approval is labelled `metric_review` with
+no invented release. Invalid retained binding/history refuses with 503. No ownership,
+review or publication capability is granted by this read; all responses use no-store.
+
 ### Resolved analytical requests
 
 ```http
@@ -200,13 +221,72 @@ POST /v1/questions/{id}/reply
 POST /v1/questions/{id}/cancel
 POST /v1/analyses
 GET /v1/analyses/{id}
+GET /v1/analyses/{id}/status
+GET /v1/analyses/{id}/claims/{claim_id}
+POST /v1/analyses/{id}/claims/{claim_id}/compare
+GET /v1/analyses/{id}/review
+GET /v1/analyses/{id}/reviews
+POST /v1/analyses/{id}/reviews
+POST /v1/analyses/{id}/reviews/{review_id}/decision
+POST /v1/analyses/{id}/reviews/{review_id}/withdraw
+GET /v1/analytical-evidence-limits
+PUT /v1/analytical-evidence-limits
 ```
 
-Requires a signed-in human and current execution capability. The request supplies a metric ID,
-one supported family, daily/weekly/monthly grain, inclusive start/exclusive end calendar dates,
-up to two declared dimensions and allowlisted typed filters. Dates use the approved metric's
-timezone; explicit null filters differ from empty strings. The technical deadline defaults to
-one hour and may be shortened. Usage is observational, with no token, dollar or billed-byte cap.
+Review binds the complete immutable v2 publication. The current review and descending
+history are read under current human, team, warehouse and pinned metric-source access.
+Any current reader can request review; current stewards decide with tenant-admin fallback
+until stewards are configured. Decisions and withdrawals require the expected publication
+and a reason. The original endorser with current access may withdraw their own endorsement;
+a current steward may also withdraw it. Principal, realm and display name are captured
+from authenticated records at each action, never accepted from the request body.
+Request retries are idempotent by exact intent; duplicate or stale decisions conflict.
+Each action and audit commit atomically, retaining immutable names, times and policy snapshots.
+
+`analysis-review/v1` describes this history; the current assessment remains separate from
+the published answer, its claim IDs and metric/base approval. Original job observation age,
+not endorsement time, controls eligibility. The tenant's `attestation_staleness_hours` is
+whole hours 1–168, with a 24-hour default when absent and a seven-day platform maximum.
+Invalid stored policy is unknown; it cannot silently authorize endorsement. Failed or
+incomplete evidence remains so, including alongside human history. Stale evidence permits
+reads and protective rejection/withdrawal, but no new review or endorsement. Review makes
+no model/warehouse calls and requires no execution readiness.
+
+Metric/source evidence-age limits use `analytics-evidence-limits/v1`: explicit `metrics`
+and `sources` arrays (each at most 100 rules). A metric rule has `metric_id` and
+`max_age_seconds`; a source rule has `connection_id`, `project`, `dataset`, `table`
+and `max_age_seconds`. IDs use the same grammar as analytical source bindings. Limits
+are integers from 1 through 604800 seconds. Duplicate metric or exact source keys,
+unknown fields, missing arrays and unsupported versions are invalid. Rule order is
+not meaningful. Source rules bind a configured BigQuery connection/project/dataset;
+they do not imply that a remote table has been observed or authorize its execution.
+
+`GET /v1/analytical-evidence-limits` returns `{policy: null}` before the first edit,
+or the current policy record; optional positive `version` reads exact history (404 if
+absent). `PUT` accepts `{expected_version, limits, reason}` and returns the recorded
+version with 201, including exact retry recovery. Both require current human tenant
+administrator authority and use no-store. Invalid input is 422, conflicting edits 409,
+and unverifiable policy records 503.
+
+A current tenant administrator records an entire replacement policy with the expected
+previous version and a non-empty reason. Empty arrays remove overrides. Append-only
+versions retain authenticated principal/realm/name and time; exact retries recover the
+same next version, while changed intent or a stale competing edit conflicts. Policy
+edits, review and report operations serialize on the tenant, including the first insert.
+The strictest matching limit across every query source and the metric, bounded by the
+inherited tenant limit, applies to every original observation in that answer. Missing
+policy inherits; invalid retained policy makes age unknown and blocks sign-off/saving.
+Reads never rewrite original answer, endorsement or saved-report assessments. These are
+limits on evidence age for propagation, not freshness observations or execution quotas.
+
+These routes require a signed-in human; submissions also require current execution capability.
+Reading evidence and recording cancellation do not require execution readiness. Resolved analytical
+requests supply a metric ID, one supported family, daily/weekly/monthly grain, inclusive start and
+exclusive end dates, up to two dimensions and typed filters. Dates use the approved metric timezone;
+explicit null filters differ from empty strings. V2 resolves weekly grouping to Sunday or Monday
+and classifies unapproved dimensions/values as novelty rather than granting approval at admission.
+The technical deadline defaults to one hour and may be shortened. Usage is observational, with no
+token, dollar or billed-byte cap. AI reporting contains tokens only.
 
 Phoenix derives the actual current approved metric version, team and matching source grant under
 one tenant authority transaction, then commits immutable input, source capability, run, submission
@@ -220,17 +300,31 @@ returns the original acknowledgement under current reader/source access even if 
 version has since been approved. A changed request with the same key is refused. A follow-up
 changes supported parameters using a new key/run without re-review of an unchanged method.
 
-The response contains the run ID, `analytics-query/v1` and immutable input reference. The existing
-workflow read/artifact/cancellation routes apply. Missing/inaccessible metrics or sources return
-404, an unreviewed metric returns 409 and unsupported/authored authority fields return 422. This
-endpoint accepts resolved parameters; free-text interpretation and answer rendering are separate.
+Approved base calculations admit `analytics-query/v2`; historical recipe compatibility retains
+`analytics-query/v1`. The acknowledgement contains the selected workflow type, run ID and immutable
+input reference. Existing workflow read/artifact/cancellation routes apply. Missing/inaccessible
+metrics or sources return 404, an unreviewed metric returns 409 and malformed/authored authority
+fields return 422. V2 binds the current grants and table inventory of the base's explicitly selected
+connections. The planner proposes SQL; the deterministic checker classifies Verified, Pending
+verification or a failed/unsupported derivation before any query can start. See
+[the v2 evidence contract](analytics-derivation-v1.md).
+
+Question intake accepts arbitrary question text without a metric or team selection. New inputs
+pin `question-resolution/v2`; stored inputs without that field retain v1 resolver behavior.
+Clarification and analytical continuation use the actual committed resolution. A follow-up reads
+its prior answer under current access and captures metric/parameters and prior question intent,
+without copying prior result values or SQL into that prior-answer context. Captured defaults,
+including their absence, remain pinned. Current catalogue/review/source authority still applies.
 
 A published analytical answer stores the exact definition/review, method binding, selected query
 parameters, job observation and result hash with lossless typed point values. Point identities include
 tenant/team/run, metric identity/version/digest/units, scoped calculation/query identity, result hash
 and the exact group/value/counts. An absent bucket is not a measured zero; null SUM values remain null.
-The decoder requires the compiler's actual output schema and rejects duplicate or out-of-period groups,
-invalid numeric ranges and inconsistent row counts. Coverage describes observed buckets/rows only;
+The legacy decoder requires the compiler's actual output schema. V2 reproduces each committed
+plan/check/query/result binding and applies the declared schema, numeric, bucket and counting rules.
+Failed results retain their findings without publishing values for that query; novel valid results
+retain exact differences and nullable unproven counts. Partial results remain incomplete. Coverage
+describes observed buckets/rows only;
 source ingestion completeness and as-of remain unknown without a source watermark. Execution clocks
 must not be substituted. This does not constitute independent verification or result endorsement.
 
@@ -238,6 +332,33 @@ must not be substituted. This does not constitute independent verification or re
 It checks current run/source reader access and the original sealed input/result in one transaction.
 A later approval changes eligibility without rewriting historical evidence; a newer draft does not.
 Unfinished runs return 409, inaccessible/missing runs return 404 and invalid provenance returns 503.
+
+`GET /v1/analyses/{id}/claims/{claim_id}` selects an exact v2 point only after reproducing the
+complete published answer from committed producers and sealed job evidence under current access.
+It returns the actual publication reference, pinned metric/request, selected SQL/parameters/receipt,
+full result assessment used by claim identity, and separate derivation assessment/current-method
+eligibility. Decimal and null values remain exact. Missing points and legacy analyses are not found;
+unpublished runs conflict; invalid or missing committed evidence is unavailable. This read creates
+no claim record or endorsement and does not upgrade legacy claims.
+
+`POST /v1/analyses/{id}/claims/{claim_id}/compare` accepts only the other run and claim
+references. It reproduces both publications under the current human reader's access and
+compares unrounded values using the exact reviewed metric's numeric policy. Incompatible
+meaning or units is not comparable; missing values or incomplete evidence remain unknown.
+The response identifies the executing comparison checker and keeps current method/review
+eligibility and source independence separate from numeric agreement. Shared upstream origins
+cannot establish independent corroboration. This projection writes no records, starts no
+work and never changes either published claim. See `analytics-derivation-v1.md` for the
+comparison contract. Responses use no-store.
+
+`GET /v1/analyses/{id}/status` reads v2 status without inventing a publication. It returns the pinned
+metric/request, current durable run state, a recognized recorded stop reason when available and
+any completed derivation assessment. A completed check must reproduce against exact successful
+producers and winning attempts; unmatched evidence returns 503 rather than silently disappearing.
+A missing check stays absent. Cancellation/expiry remain readable from their actual state even
+when no failure detail was stored. Raw error details are never returned as a stop reason.
+A passing derivation in this view does not verify a result. Failed rules can therefore be shown
+before any warehouse query, while actual answers continue through the publication endpoint.
 
 ### Analytical defaults and personal preferences
 
@@ -283,7 +404,6 @@ POST /v1/workflows
 GET /v1/runs/{id}/workflow
 GET /v1/runs/{id}/workflow/artifacts/{artifact_id}
 POST /v1/runs/{id}/workflow/decisions/{request_id}
-GET /v1/runs/{id}/workflow/budget
 ```
 
 The platform owns `text-review/v1`; submission supplies `workflow_type`, `team_id`,
@@ -308,13 +428,12 @@ are refused. Cancellation uses the existing cancel route, including queued dispa
 requires current control authority but no working source credential or execution readiness.
 All workflow responses are non-cacheable.
 
-The budget route returns bounded historical reservation/settlement records; new workflows create none. Deprecated run and tenant cost routes
-combine legacy recorded usage with admitted workflow calls and their observed model receipts.
-They exclude estimated, rejected and released reservations, retain unknown calls after
-cancellation, and attribute late receipts to the original call window. Totals and provider/model
-groups share one database snapshot. Different currencies cannot be added and return 503.
-`unpriced_calls` reports missing monetary amounts; `unknown_usage_calls` separately reports
-missing input or output token counts. Token sums include only observed values.
+Workflow budget and priced run/tenant reporting routes are retired. Historical records
+remain stored; new workflows create no financial/token/byte reservations. Token reporting
+combines legacy token observations with admitted workflow calls. Estimated, rejected and
+released historical reservations do not count as calls; unknown calls survive cancellation
+and late receipts stay in the original call window. Totals and provider/model groups share
+one database snapshot. Historical currency fields do not affect token aggregation.
 
 `GET /v1/runs/{id}/usage` and `GET /v1/usage` are the current administrator usage views.
 They report admitted calls, observed input/output tokens and unknown-usage counts without
@@ -647,14 +766,14 @@ GET /v1/knowledge-layers
 GET /v1/knowledge-packages
 GET /v1/skills
 GET /v1/mcp-servers
-GET /v1/cost
 GET /v1/usage
 ```
 
 Team and membership reads apply current human membership scope; an ungranted team
 is indistinguishable from a missing team. Catalogue entries, compiled artifacts
-and cost projections do not themselves confer permission to execute an agent or
-use a connection. Tenant cost reports retain the priced-lower-bound/unpriced pair.
+and usage projections do not themselves confer permission to execute an agent or
+use a connection. Usage reports expose tokens and call counts only; priced reporting
+and workflow budget routes are retired. Historical stored receipts are not rewritten.
 
 ### Governance and run-linked projections
 
@@ -682,6 +801,8 @@ run before loading a private visual. An empty list is an array, never `null`.
 
 ```http
 GET /v1/connections
+GET /v1/connections/setup
+POST /v1/connections
 POST /v1/connections/{id}/test
 POST /v1/connections/{id}/rotate
 GET /v1/admin-events
@@ -692,6 +813,16 @@ GET /v1/retention
 GET /v1/settings
 PUT /v1/settings
 ```
+
+A current signed-in tenant administrator adds a BigQuery connection with its team, name,
+project, dataset, location, service-account JSON key and reason. The key is write-only.
+Setup availability checks credential-storage evidence and local connector/sealing support,
+without contacting the warehouse. Creation validates current authority and storage readiness
+before testing, then rechecks both before committing the sealed key, connection, successful
+last-test state and attributed Admin event in one transaction. A failed test creates none
+of these and returns the connector diagnostic. No request-provided test result is accepted.
+Responses contain neither the key nor OAuth tokens and use no-store.
+
 
 A connection test is not a credential rotation. Human steward testing is limited
 to the granted, active team; rotating a shared credential remains administrative.
@@ -706,6 +837,12 @@ retention reports do not silently perform deletions.
 GET /v1/tenants
 GET /v1/tenants/{id}/provisioning
 GET /v1/tenants/{id}/capabilities
+POST /v1/tenants/{id}/capabilities/credential-storage/verify
+POST /v1/tenants/{id}/capabilities/credential-storage/disable
+GET /v1/tenants/{id}/capabilities/credential-storage/verifications/{verification_id}
+POST /v1/tenants/{id}/capabilities/execution/verify
+POST /v1/tenants/{id}/capabilities/execution/disable
+GET /v1/tenants/{id}/capabilities/execution/verifications/{verification_id}
 ```
 
 These require an explicit live Phoenix operator grant in the operator realm.
@@ -717,6 +854,15 @@ not operator authority; the contract declares the Ory credential and the distinc
 The capabilities response keeps desired profile separate from observed evidence. It
 reports the server-computed admission result against the current configuration and
 expiry; an unobserved capability is distinct from an observed unconfigured one.
+
+Execution verification atomically records the operator request and enqueues a bounded,
+model-free diagnostic through the existing durable run path. The caller supplies the
+expected generation, current configuration revision and reason; the server supplies the
+namespace, unique challenge, verifier identity, SDK/binary pins and deadline. Exact retries
+retain the original identity. A winning authenticated result can record `protocol_checked`,
+but execution remains pending until placement and isolation evidence is established.
+Disablement advances the generation. Customer run/artifact APIs do not expose these
+internal diagnostics; history requires current operator authority.
 
 ### Onboarding evidence
 
@@ -754,6 +900,7 @@ historical identity needed to explain previous execution.
 ```http
 GET /v1/metrics
 GET /v1/metrics/{id}
+GET /v1/metrics/{id}/details
 PUT /v1/metrics/{id}/versions
 GET /v1/metrics/{id}/versions/{version}
 POST /v1/metrics/{id}/versions/{version}/review
@@ -798,6 +945,15 @@ GET /v1/context/concepts/{id}/versions/{version}
 GET /v1/context/baselines/{id}
 PUT /v1/context/releases/{id}
 GET /v1/context/releases/{id}
+GET /v1/context/releases/{id}/export
+PUT /v1/context/release-imports/{id}
+GET /v1/context/release-imports/{id}
+GET /v1/context/release-imports/{id}/content
+POST /v1/context/release-imports/{id}/admission
+GET /v1/context/release-imports/{id}/admission
+GET /v1/context/release-imports/{id}/requirements
+GET /v1/context/warehouse-lineage
+PUT /v1/context/warehouse-lineage
 GET /v1/context/teams/{id}/release
 ```
 
@@ -809,6 +965,34 @@ checks upload authority before bounded archive parsing. Structurally invalid
 archives fail; unsupported or invalid documents remain retained with diagnostics.
 Exact retries reuse source identity and observation time. Exact file reads return
 base64 bytes, including opaque attachments, and every response is `no-store`.
+
+Release export takes optional `mode=strict|lossy`, defaults to strict, and returns
+one complete `application/zip` attachment in the versioned OKF release envelope.
+It rechecks the exact release's transitive source/evidence/target closure and verifies
+retained bytes inside the tenant-authority transaction before returning any content.
+Old releases remain exportable under current read access; export does not assert
+current activation or transfer approvals. Strict mode refuses unavailable optional
+original archives with 409; lossy mode reports that loss explicitly. Missing required
+source documents still refuses with 409, corrupt records return 503, and a transport
+bound returns 413. Neither mode permits partial disclosure after access failure.
+No workflow execution capability or model/warehouse call is required.
+
+Whole release-envelope retention takes `application/zip` (at most 256 MiB), a
+caller-chosen immutable import ID and required `team_id`. It returns the retained
+receipt and creates no proposals or approvals. Exact byte/team retries retain the
+original actor/time; changed intent conflicts. Receipt and original-content GETs
+recheck current human, team and manifest-source access and reproduce the complete
+sealed envelope. They are `no-store`; content is a ZIP attachment. Retention and
+reading require no execution capability. Canonical admission remains separate.
+
+Canonical release admission binds the exact receipt digest, reason and explicit
+connection/owner maps. It creates fresh local proposals and immutable mappings in
+one transaction, with current team, source and binding checks. It never replays
+incoming approvals or warehouse receipts as local authority. Exact retries retain
+the first admission; changed intent conflicts. GET reproduces the original projection
+and exact mapped versions under current group access. Revoking any imported source
+also denies the retained envelope and other group members. The request is bounded
+to 16 MiB; no model call or workflow execution capability is involved.
 
 The bodyless map operation writes canonical source concepts, evidence, references
 and proposed candidates atomically without approval. Extraction requires a current
@@ -831,3 +1015,74 @@ retain historical decisions while reporting current eligibility separately. The
 team-release lookup supplies the current head; absent or inaccessible context
 returns not found. Publication and exact retries follow the canonical context
 contract rather than a second approval mechanism.
+
+## Versioned analytical reports (analytics-1)
+
+```http
+GET /v1/analytical-reports
+POST /v1/analytical-reports
+GET /v1/analytical-reports/{id}
+GET /v1/analytical-reports/{id}/versions
+POST /v1/analytical-reports/{id}/versions
+```
+
+These routes require a current human session and no execution capability. They retain
+the existing legacy `/v1/reports` representation separately. Create and append require
+Idempotency-Key. Bodies accept an already-published analysis_id, title and optional
+explicit chart/table and palette; append also requires expected_version. Tenant,
+team, metric, owner/editor and assessments come from current authoritative records.
+Unknown fields, duplicate JSON fields and repeated query parameters are refused.
+All responses use Cache-Control: no-store.
+
+A report version preserves its publication/input/plan/checker/query manifest, exact
+numeric values by reference, shared display profile and saved review/assessment.
+Current access, age, endorsement and withdrawal are checked independently on read.
+Reports are explicitly unsigned; human endorsement is not a cryptographic signature.
+A new save requires original observations within the current age bound. Editing is
+limited to its current authorized owner or steward and keeps its team/metric identity.
+No report operation starts an analysis, model call or warehouse job.
+
+GET by ID accepts an optional positive version; otherwise it reads the latest.
+Gallery pages are ordered by report ID and accept after. History pages are descending
+and accept before_version. Both accept limit (default 20, range 1..100) and return
+non-null items plus a nullable next cursor. A full page can have a cursor leading to
+an empty final page. Cursors contain only a returned, authorized identity. Every
+item is read through current source/metric authorization and evidence reproduction;
+explicit access refusals are omitted, while integrity/storage failures stop the read.
+Unknown or wholly unreadable history returns an empty page. Pagination reflects
+current authority per request, rather than preserving an earlier access snapshot.
+
+Report exact/latest reads also return the reproduced derivation_assessment bound to
+the saved answer. Per-query differences and checker identity are available without
+fetching a personal display record or issuing another analysis.
+
+The release-import requirements GET returns the exact retained receipt and a sorted
+inventory of original metric versions, record hashes/paths, names, optional owners
+and declared calculation sources. It requires the same complete-envelope verification
+and current human/team/source-group access as content reads, rejects query parameters
+and returns no-store. It performs no local matching, admission or external work.
+Unsupported calculations refuse the entire requirements view. Legacy recipes retain
+unknown project/dataset fields and their base-conversion review diagnostic.
+
+Warehouse lineage GET takes one value each for team_id, connection_id, project, dataset
+and table, plus optional nonnegative revision (zero/latest by default). PUT takes no
+query parameters and uses an exact source body, reason and expected_revision. Unknown,
+duplicate or malformed query parameters are refused. Both require an enrolled human
+and current source/table/evidence access and return no-store. PUT additionally requires
+current team stewardship, with the existing administrator-default policy. A current
+read with no declaration returns record:null/current:false; a missing explicit revision
+is a refusal. This API performs no external query, grants or automatic origin discovery.
+
+
+### Credential-storage verification
+
+Only a current platform operator may request or disable verification for an explicit tenant.
+The request names the current generation and the serving plane's loaded credential configuration.
+The verifier records its executing binary, version, provider/key identifiers, request identity,
+unique challenge hashes, deadline and immutable completion evidence. Probe material uses the
+real tenant-scoped sealed write/read/decrypt path, with unauthorized tenant/principal refusals
+and rollback cleanup; it contacts no customer warehouse or model. Only complete passing evidence
+can record ready, for fifteen minutes. A newer generation, disabled state, changed loaded key or
+provider, unsupported verifier, failed probe or expired evidence cannot admit credential work.
+Operator request and result transitions are audited. This is independent of execution readiness,
+which still requires the authenticated worker/placement diagnostic. Probe material is not exposed.

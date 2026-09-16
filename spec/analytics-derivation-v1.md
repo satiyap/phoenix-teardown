@@ -100,6 +100,13 @@ Workflow history carries references and coarse state, not SQL or source context.
   proposed fixed-input values, whose differences from the method must be checked. `output` is `{role, value_type, units, dimensions}`; role is `primary`
   or `comparison`. Novel output meaning/units remain proposed and visibly Pending.
 
+The model completion envelope is exactly `{queries:[...]}` with the query entries
+defined above. It contains no run, metric, request, checker or assessment fields.
+The server emits complete records, including explicit empty maps/lists and nullable
+fields. Plan, checker and model-proposal JSON is bounded at 2 MiB, 100,000 JSON
+values and depth 24; duplicate, unknown, case-folded and omitted fields are refused.
+These are record/transport bounds, not token or spending quotas.
+
 The model may propose query text, parameters and output metadata. It cannot author
 trusted scope, review, capability, checker identity, assessment or receipts. The server
 assembles the final plan from the actual current authorized input and validates all
@@ -130,6 +137,15 @@ Plan/checker artifact hashes cover their original strict JSON bytes with the exi
 artifact SHA-256 rules. Do not NFC-normalize a serialized artifact on read. Scope,
 artifact identity, exact hashes and producer step/attempt are validated together.
 These artifacts do not themselves authorize execution or public artifact-by-hash reads.
+The initial checker identity is `phoenix.analytics-derivation`, version `1`. Its
+executable/configuration hashes are supplied by trusted deployment composition and
+matched against the expected identity when consuming evidence. Consumers reproduce
+every query assessment, difference and aggregate result against the exact plan and
+approved base. Historical evidence cannot silently inherit a different checker.
+The store binds the expected step ID, operation, path, request digest and input refs
+to its successful output and matching successful attempt/claim token before returning
+evidence. A valid artifact from another step is insufficient. Current reader/source
+authority remains required, including for retained historical output.
 
 ## Assessment and execution
 
@@ -196,3 +212,298 @@ The fixed Phoenix `test/fixtures/analytics-1/derivations.json` cases were commit
 not evidence of a completed verifier. Preserve the existing decimal/null/zero and
 legacy-artifact fixtures alongside them. Prompt evaluation and actual API/runtime/
 BigQuery/browser acceptance remain required by #138 and #160.
+
+
+## V2 planning input and private model boundary
+
+The `analytics-query/v2` input is a complete JSON object, bounded at 1 MiB, with `version`, `question`,
+`metric`, `request`, `authorized_sources`, `team_defaults` and `limits`. `metric` is
+an exact current approved MetricRecord using `bigquery.base/v1`; `request` is the
+DerivationRequest above. `question` retains the person's analytical intent as data;
+it may be empty for a request supplied entirely as structured parameters.
+`team_defaults` is the captured record or explicit null. `limits` retains the
+BigQuery acceptance transport/result/deadline limits; it contains no spending cap.
+Each authorized source is `{binding, capability_id}`, where binding is the existing
+SourceBinding (scoped connection/project/dataset/location, team, table and revision).
+All base sources must have an exact binding. Extra entries may identify currently
+readable sources for a novel derivation; source declarations never mint these grants.
+Ambiguous duplicate table destinations and inconsistent connection/grant revisions
+are refused. The run's capability IDs equal the sorted unique source capability IDs.
+Actual admission and every later query recheck current authority.
+
+The model sees the question, definition, units, decoded base calculation, resolved
+request and available table names. It receives readable SQL and Scalar `{type,value}`
+strings, including exact numbers and explicit nulls. It proposes only `{queries}`;
+private harness serialization encodes SQL/scalar UTF-8 bytes into the plan proposal
+shape above, without NFC normalization, numerical conversion or semantic rewriting.
+Go validates that envelope again and assembles trusted plan metadata. The model has
+only the private read_input tool, never warehouse execution or review tools.
+The existing private gateway, pinned provider/model, deadlines, attempt fences,
+cancellation and token-only usage accounting apply. V2 public admission and actual
+query/publication wiring must be completed before Ask routes to this workflow.
+
+V2 runs capture a context capability for the exact metric record. Current metric
+provenance/source access is rechecked through application composition on model-call
+admission, private input reads and public artifact reads. Active work additionally
+requires the pinned metric to remain the currently approved version. A newer draft
+does not invalidate approval. Historical reads retain the original method after a
+new approval while still requiring current membership and original source access.
+The plan/1 producer uses the existing fenced extract operation and commits its
+sealed output only while the run is active; cancellation cannot commit a late plan.
+
+## Committed checking and query execution
+
+The trusted checker reads the exact successful `plan/1` producer (operation `extract`,
+path `plan/1`, request digest equal to the input hash, sole input the owning input ref).
+Its own `check/derivation/1` step uses operation `extract` and inputs `[input, plan]`.
+Its request digest hashes the JSON array `["analysis-check-step/v1", inputs]`.
+The actual current attempt must match those exact step fields before checking, and the
+run must remain active with current metric, original context/source and actor authority
+at completion. The successful checker output is sealed as `analysis-derivation/v1`.
+Neither a successful unrelated artifact nor an unfinished producer substitutes for it.
+
+New checker records identify the SHA-256 of the running executable, ID
+`phoenix.analytics-derivation`, version `1`, parser `github.com/sqlc-dev/zetajones`
+version `v0.1.0`, and the SHA-256 of the exact UTF-8 configuration string
+`phoenix.analytics-derivation/v1;profile=analytics-derivation-v1;sql_bytes=32768;tokens=8192;delimiter_depth=64;ast_nodes=32768;ast_depth=256`.
+A deployment does not rewrite a historical producer. Consumption of a committed old
+record may reproduce its assessment with the same supported checker/parser/configuration
+profile while retaining its original executable hash. A changed unsupported profile is
+an explicit refusal. A caller/model cannot choose the identity for a new checker record.
+
+Query construction consumes the exact retained input, plan and checker artifact bytes,
+requires the exact committed producers, and independently reproduces every assessment.
+Only aggregate Verified or Pending may dispatch. The scoped SQL tree supplies the used
+physical table set, including references inside CTEs; comments and CTE names do not mint
+sources. Every table must have one unambiguous authorized source binding. Select the
+first used source in approved-base order as the execution connection; if all base sources
+were replaced by a novel derivation, use the lexicographically first fully qualified used
+table. Put that table first, then the remaining tables in lexicographic order. All sources
+must share a region. SQL and scalar spellings remain exact; named parameters are sorted.
+
+For query `n`, the `query-call/v2` binding digest hashes the JSON array
+`["analysis-query-binding/v2", scope, input_ref, metric_id, metric_version, metric_digest, plan_ref, checker_ref, n, ordered_sources, request_digest]`.
+The full artifact references bind identity as well as bytes. Retry attempts do not enter
+that business binding; the gateway separately retains original attempt ownership and
+refuses rebinding. Query steps use operation `query`, inputs `[input, plan, checker]`,
+and this binding digest. Their IDs/paths are `query/n/submit`, `query/n/results`, or
+`query/n/inspect/i` (inspection 0–3600). Entering query execution changes the v2 phase
+from `extracting` to `querying`; historical v1 phases and IDs remain unchanged.
+
+`analysis-operation/v2` retains the existing QueryOutput fields: version, scope,
+input hash, binding digest, query number and exact durable gateway observation.
+Consumption rechecks these against the retained analysis and the selected numbered
+query. Recovery after uncertain submission may point to an actual inspect observation.
+Completion seals the operation under its successful query attempt. A result receipt is
+execution evidence; result checks and publication are still required before an answer.
+
+## Analytical answer v2 and result checking
+
+`analytical-answer/v2` retains the owning input reference, exact metric record,
+resolved request, captured team defaults, full plan and derivation references, a
+separate embedded immutable `analysis-result-check/v1` record and one query entry
+per planned query. It does not reinterpret a v1 answer. A query entry includes its
+selected successful operation producer, exact operation output, declared output
+role/type/units/dimensions, ordered source bindings, SQL and parameters, typed points,
+coverage and claim binding. Selection is `{query_number, action, inspection, artifact}`;
+publication accepts `results` or `inspect` and verifies that exact expected step,
+its winning attempt, complete input references and exact artifact bytes. The selected
+observation must also match the durable gateway row, including digest and recorded time.
+
+The result assessment records version, tenant/run scope, input hash, full plan and
+derivation references, actual result-checker identity, and a per-query record of number,
+observation digest, result hash, nullable verification state and findings. Findings have
+`code`, `column`, nullable zero-based `row` and nullable typed `value`. The pre-execution
+assessment remains unchanged. New result checks identify `phoenix.analytics-result`,
+version `1`, the actual executing binary SHA-256, and the SHA-256 of the exact UTF-8
+configuration string
+`phoenix.analytics-result/v1;profile=analytical-answer-v2;answer_bytes=5242880;missing_counts=unknown;new_values=pending;corroboration=unknown`.
+Supported historical records retain their executable identity while complete answer
+reproduction rechecks their profile and original evidence.
+
+Result fields are mapped by name rather than positional assumptions: `value` has the
+proposal's exact numeric type; `bucket_start` is DATE and required for time series;
+each dimension uses its declared name or `dim_i` (zero-based), unambiguously. Optional
+`source_rows` and `value_rows` are INT64. Nested/repeated fields, unknown extra columns,
+duplicate groups, malformed scalar values, REQUIRED nulls and contradictory counts are
+Failed findings and produce no points for that query. For a Verified derivation, returned
+buckets must match the requested period and grain; novelty in a returned dimension cannot
+waive that invariant. A Pending query's out-of-request bucket remains a visible difference.
+Only exactly recognized simple count/sum measures inherit their known count/null invariants;
+a novel measure cannot inherit the base measure's numerical constraints.
+
+Returned unapproved dimension values remain in the result and add a Pending finding with
+the exact row/column/value. They are never removed to manufacture verification. Exact native
+numeric values remain typed strings without float conversion; null, zero and absent groups
+remain distinct. Coverage reports requested/observed buckets and nullable observed group-row
+counts, not unique people or ingestion completeness. Missing counts remain null. A pre-execution
+Pending query's count aliases do not prove their counting expressions: typed point/coverage
+counts remain null with `coverage_unproven`, while the original result is retained. A new
+returned value in an otherwise Verified derivation does not invalidate its proved counters. Completeness,
+source reproducibility and independent corroboration stay unknown; as-of is null with reason
+`no_source_watermark`. Job times do not create a watermark, and rerunning a shared source is
+not independent corroboration. Base review does not endorse the result: human endorsement
+remains `none` until separate attributed result-review evidence exists.
+
+Every planned query must be represented at publication. A selected failed/unknown job without
+a result creates an explicit incomplete entry and no points. An expected result hash without
+its matching artifact is an integrity refusal, not a partial answer. Overall completion is
+`complete` or `incomplete`; verification is null when required results are unavailable, unless
+another recorded result check has already established Failed. With all results available,
+Failed takes precedence over Pending and then Verified. Complete here means required job
+results are represented, not complete source data. Individual valid query points can remain
+inspectable in an incomplete or Failed multi-query answer.
+
+Point identity uses bounded shared hashes: hash
+`["analytical-claim-context/v2", input_ref, metric_scope, metric_version, metric_digest, request, plan_ref, derivation_ref, result_assessment]`,
+then per-query hash
+`["analytical-claim-binding/v2", context_digest, selection, output_declaration, query_output]`.
+A point ID is `ac_` plus the hash of
+`["analytical-claim/v2", query_claim_binding, point_without_claim_id]`.
+This binds every point to its producer, exact method/period/units, all assessment evidence,
+and typed value/group/counts without rehashing a large assessment for every point.
+
+Publication reads all exact producers and sealed gateway results, builds the result assessment
+and answer, stores the answer, appends its publication effect and settles the run in one
+transaction under current actor/metric/source authority. Exact publication retry returns the
+existing immutable artifact. Authorized historical reads reproduce the complete answer from
+its original evidence under the actual reader's current access; a newer metric approval does
+not rewrite the old method. Both answer storage and strict decoding are bounded at 5 MiB.
+
+## V2 durable orchestration
+
+The shared runtime registers `phoenix.analytics-query.v2` only when the typed private
+analysis planner, checked analytical executor and required store operations are present.
+Its outbox profile is `analytics-query/v2`; an unavailable profile is refused, never routed
+to text review or the historical v1 analytical workflow. V1 workflow names/history remain
+unchanged. The activity origin binds tenant/run, request digest, engine workflow ID and
+namespace to Postgres before work.
+
+The workflow invokes `phoenix.PlanAnalysis`, `phoenix.CheckAnalysis`, numbered
+`phoenix.DerivedQuery` operations and `phoenix.PublishDerived`. Only artifact references,
+query counts/numbers, states and bounded technical metadata enter engine history. SQL,
+submitted input, model output, result rows, credentials and claim tokens stay in the
+existing scoped Postgres/private-process boundaries. Activity errors and panics are
+sanitized before crossing the engine boundary.
+
+Plan and query activities recover existing successful step output instead of repeating
+model or warehouse work. Checker retries reuse the committed output and reproduce the
+exact evidence. Each new operation reloads current authority and exact producer bindings;
+engine history is not the business-state or verification authority. Failed/out-of-scope/
+non-executable assessments start no query. The workflow supports one to three sequential
+numbered jobs and uses durable two-second timers for inspection, bounded by the existing
+inspection maximum and the owning run deadline. Unknown completion never authorizes another
+submission. An actual failed/cancelled job receives an inspect producer before inclusion in
+an incomplete publication; other authorized numbered queries can still finish.
+
+New model/query activities retain the existing finite per-step attempt policy and heartbeats.
+Cancellation or deadline prevents later numbered operations and publication. The existing
+disconnected finalizer records terminal run state; already-incurred observations can be
+retained without publishing cancelled work. Post-cancellation provider cleanup remains a
+separate authority requirement. This registration does not itself enable public Ask v2
+admission or reinterpret historical analytical inputs.
+
+
+## Public analytical admission and question resolution
+
+New public question inputs retain `analytics-question/v1` and pin
+`resolution_version: question-resolution/v2`. Inputs without that field retain the
+v1 resolver and output profile; an unknown profile is refused. A committed resolution
+must reproduce under the profile in its exact input. New clarification continuations
+retain their initiating profile. The model supplies question parameters, never SQL,
+source authority or a verification grade. The private native-output wire name remains
+`Proposal` for both profiles.
+
+For an approved `bigquery.base/v1`, resolution uses the base timezone and explicit
+Sunday/Monday weekly grains. An ambiguous generic week asks for clarification. Novel
+but supported dimensions, values and grains remain request intent for the separate
+planner/checker; resolution does not turn them into an approval or substitute an
+ordinary metric answer. Existing approved recipes retain their v1 execution path.
+
+Direct analytical submission and question handoff read the current approved metric,
+its explicit base connections and currently granted table inventory inside the run
+admission transaction. Inventory includes related tables on those selected connections,
+not unrelated warehouses. Each physical table has one unambiguous connection binding.
+The run pins source revisions and capability IDs; no credential is released by this
+selection. Later operations recheck current authority. Team defaults accept the base
+calculation contract. A question captures defaults, including their absence, so defaults
+added later cannot silently change its historical request.
+
+`GET /v1/analyses/{id}` returns a versioned v1/v2 answer payload. V2 reads share the
+runtime's exact producer, checker-profile and gateway-result reproduction, under current
+reader access. Historical evidence, current method eligibility and display preferences
+remain separate. This response includes complete, failed and incomplete checked results;
+absence of a published answer does not imply successful verification.
+
+Follow-up admission reads the authorized publication and records its metric/parameters
+and previous question intent. It does not copy prior numeric results or SQL as answer
+authority. Clarification replies retain attribution. Previous intent is used only when
+the same metric is selected. The current catalogue remains authoritative; a new topic
+may select another metric. A question's public successor identifies `analytics-query/v2`,
+and cancellation follows that committed successor. The durable runtime owns terminal
+cancellation, while the API records the request and prevents new execution.
+
+
+The public analytical answer view includes `derivation_assessment` for every v2
+answer. It is the exact committed `analysis-derivation/v1` reproduced from the
+pinned plan/checker inputs under the current reader transaction, not a fresh model
+judgement. It exposes each query's state, difference code, source/query spans and
+exact encoded before/after values. This view enrichment does not rewrite immutable
+published answer bytes. V1 views omit it. The final answer state still depends on
+the result assessment and completeness, not solely on the pre-execution check.
+
+
+## Analytical status before publication
+
+`GET /v1/analyses/{id}/status` reads v2 runs under current tenant, team, source and
+reader authority, without requiring execution readiness or a published answer. Its
+`analytical-status/v1` response retains the exact input reference, pinned metric and
+request, current durable run state and recorded finite failure reason. A completed
+checker adds the actual `analysis-derivation/v1`, reproduced from the exact successful
+plan/check producers and winning attempts. Missing or unfinished checks remain absent;
+a mismatched completed check fails the read rather than silently becoming unknown.
+
+A failed, unsupported or out-of-scope derivation can therefore name its rules without
+running a query or inventing a result. A passing derivation in this status view is not
+result verification. Cancellation, deadline, model/source failures and incomplete query
+outcomes remain distinct from derivation findings. Published answers continue through
+the existing answer endpoint, where result evidence is independently reproduced.
+
+
+## Read-only claim comparison
+
+`POST /v1/analyses/{id}/claims/{claim_id}/compare` accepts only another run/claim
+reference in the caller's tenant. Both published answers, winning producers, result
+receipts, exact metric versions and current source/evidence permissions are reproduced
+in one tenant-authority transaction. The response is `analytical-comparison/v1`, a
+current read projection, not a mutation or a replacement of either historical claim.
+It records assessment time, both complete claim/publication and lineage references,
+current human review/age assessments and current-method eligibility.
+
+Numeric comparison requires the same scoped metric/version/digest, request population,
+period/grain/timezone/filters, point bucket/dimensions, declared metric output and
+parameters. Different scope is `not_comparable`, not disagreement. A missing numeric
+quantity policy is not guessed. The metric-owned policy defined in context-records-v1
+supplies exact-by-default tolerances and half-even display. Values are compared before
+rounding, with no floating-point conversion. Null is `unknown`.
+
+`source_relationship` is separate: an identical physical project/dataset/table is
+`shared`, including through another connection. A currently valid reviewed overlap in
+upstream origin IDs is also shared. Independence requires submission-time snapshots
+and complete, active, current, digest-matched declarations for every source on both
+sides, with disjoint upstream sets. Missing, withdrawn, superseded or incomplete
+knowledge cannot establish independence. No second source is discovered or queried.
+
+`independent_corroboration` is agreement/disagreement only for a comparable non-null
+numeric assessment, independent sources, both current methods, and both current review
+assessments reading verified within their evidence-age bounds. Failed computation,
+rejected/withdrawn review, stale evidence or missing policy stays non-corroborating.
+An endorsement cannot erase existing failed/missing evidence. Original answer hashes
+and their recorded corroboration fields stay untouched.
+
+The checker identifies the actual running executable with SHA-256. Its ID is
+`phoenix.analytics-comparison`, version `1`; configuration SHA-256 hashes the UTF-8
+string `phoenix.analytics-comparison/v1;scope=exact;relative=max_magnitude;boundary=inclusive;rounding=half_even;lineage=submission_current;eligibility=current_verified`.
+Unknown body/query fields and machine credentials are refused; responses are no-store.
+No comparison history, endorsement, job, source binding, model request or audit mutation
+is created by this read operation. UI adoption requires its own screen walkthrough.

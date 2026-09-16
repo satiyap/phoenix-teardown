@@ -342,3 +342,97 @@ their digest where one is carried. Published metric bindings are unique per exac
 metric version and must correspond to the release's member and decision. All
 identity, source-revision, provenance and release dependency checks are enforced
 before publication, including source reads whose ACL changed after proposal.
+
+## Reviewed warehouse source lineage
+
+`warehouse-lineage/v1` records belong to the context slice. Each immutable revision
+binds an exact tenant/team/BigQuery connection/project/dataset/table, optional local
+human owner, active/withdrawn state, a complete-or-incomplete set of upstream origin
+IDs and the digests of cited evidence. Scope identity is the canonical context digest
+of those source fields, including the owning team. Origin IDs are tenant-scoped,
+reviewed identities reused for the same upstream source; Phoenix does not infer them
+from connection/table/publisher names. At most 1024 origins and 256 evidence records
+fit one bounded declaration. A complete declaration requires at least one origin;
+every declaration requires at least one currently readable matched evidence record.
+Unknown lineage remains incomplete; withdrawal is an explicit new revision.
+
+Current source-team stewards, with the existing tenant-admin default until configured,
+review declarations. Both read and write require current source/table authority and
+all cited context evidence. The exact configured project/dataset/table must match.
+An owner is explicitly assigned to an active local enrolled human and gains no new
+permission. Imported assertions do not become a reviewed lineage declaration.
+
+The body digest includes source scope, owner, state, completeness, sorted unique origin
+IDs, and evidence IDs. The request digest adds the reason. The record digest additionally
+binds the revision, previous digest, exact evidence digests, actual reviewer/realm,
+review time and stewardship policy. Stored body JSON includes the evidence digest array.
+Expected-version writes serialize through tenant authority; an unchanged retry for
+revision expected+1 returns the first attributed record. A new changed declaration
+requires the current expected revision. Record and audit commit atomically. Migration
+159 enforces immutable history and contiguous digest-linked revisions.
+
+Exact historical reads retain their recorded scope and assessments under current
+source/evidence access. Missing current lineage is explicit absence; an inaccessible
+source is a refusal. Current revision and can-review state are read projections.
+Declarations alone confer neither numerical agreement nor independent corroboration.
+A later claim comparison must bind actual receipts, compatible measurement scopes,
+and reviewed complete upstream sets; identical physical tables or overlapping origins
+cannot establish source independence. Original answer artifacts remain unchanged.
+
+
+### Query-time warehouse lineage snapshot
+
+`query-source-lineage/v1` is an immutable context record captured with the first
+warehouse submission observation, under the same initiating-actor/source authority
+transaction. It is not a warehouse snapshot or a reproducibility guarantee. It does
+not change existing query-intent, receipt, claim or answer hashes.
+
+The record contains `version`, `tenant_id`, `run_id`, `query_number` (1–3),
+`intent_fingerprint`, `team_id`, `actor_principal_id`, `actor_realm_id`, `state`,
+`sources`, `recorded_at` and `digest`. State is `captured` for an initiating human or
+`unsupported_actor` for service initiation. Unsupported actors have an empty realm;
+no human authority is inferred. Every intent source appears once, in intent order,
+with its exact warehouse-lineage scope and nullable `revision` and `digest`. Both
+reference fields are null when no declaration was captured. A non-null revision is
+positive and has a SHA-256 digest. Unsupported actors have only null references.
+There are 1–480 sources. The record digest uses context canonical hashing, collection
+`query_source_lineage`, identity `{run_id, query_number}`, and all remaining fields
+except the digest. Source scopes and tenant, intent fingerprint, actor and time are
+bound; null references remain null. Revision references resolve to exact immutable
+warehouse declarations, including their evidence hashes, never to the latest version.
+
+A retry after first submission cannot attach or refresh a snapshot. Earlier queries
+without one remain explicitly unknown. References do not copy source documents or
+release secrets. A current human reader must still have source and cited-evidence
+access to resolve them. Missing, incomplete, withdrawn, superseded and inaccessible
+lineage cannot establish independence; numerical agreement and compatible claim
+scope require separate evidence. A snapshot does not endorse any result.
+
+Migration 160 retains one record per tenant/run/query, bound to its query intent.
+Snapshot insertion requires the first submission observation in the same transaction;
+updates and deletes are refused. The gateway requires its application-composed
+recorder before new submission. Snapshot failures roll back sender admission.
+
+
+### Metric-owned numeric policy
+
+Metric definitions optionally retain `numeric_policy` (`metric-numeric-policy/v1`).
+Absent policies leave historical bytes and hashes unchanged and do not invent a
+quantity or currency classification. A policy participates in the metric's digest
+and exact steward review. Its required fields are `version`, `quantity` (`count` or
+`currency`), `currency` (null for counts, an explicit three-uppercase-letter code
+for amounts), `display_scale` (0–38, zero for counts) and `rounding` (`half_even`).
+Optional `absolute_tolerance` and `relative_tolerance` are canonical nonnegative
+BIGNUMERIC decimal strings, defaulting to zero when absent. Exponents, redundant
+zeros, negative values, unknown fields and unsupported versions are refused.
+Tolerance changes are new metric versions requiring review; user display preferences
+cannot override them. A missing policy does not block historical or new execution.
+
+Numeric comparison uses unrounded exact values. The inclusive allowed difference is
+max(absolute_tolerance, relative_tolerance * max(abs(left), abs(right))). Both-zero
+reference magnitudes are zero, so a relative tolerance never creates an absolute
+allowance. Null yields unknown. Count values must be nonnegative integers. Display
+uses half-even rounding at the declared scale and never changes comparison inputs.
+Units, currency, metric/population identity, period/grain/timezone and dimensions
+must be compatible before any comparison supports corroboration; no implicit unit
+or FX conversion is permitted. Missing quantity metadata is explicitly not comparable.
