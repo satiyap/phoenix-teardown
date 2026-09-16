@@ -81,6 +81,13 @@ channel is refused. The pin additionally refuses a run environment in which a wa
 client is importable. The refusals below for native, vendor-hosted and caller-supplied
 toolsets stand.
 
+Each call the route handles, refused ones included, is recorded before any result is returned
+as one immutable row in `gateway_tool_calls` (migration 166): the attempt and claim it ran
+under, a per-attempt sequence, the tool name, SHA-256 digests of the arguments and of the
+bytes returned, and a static outcome code. Arguments and results are never stored there. The
+insert is fenced on the attempt still running under that claim; if it fails, the call is
+refused with `receipt_refused` and returns nothing.
+
 
 Tools are **declared**, never supplied. The harness builds one `ExternalToolset` from the
 `ToolDefinition`s in the pinned definition and passes it as the agent's only toolset, with
