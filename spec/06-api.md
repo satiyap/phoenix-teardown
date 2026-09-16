@@ -434,7 +434,7 @@ released historical reservations do not count as calls; unknown calls survive ca
 and late receipts stay in the original call window. Totals and provider/model groups share
 one database snapshot. Historical currency fields do not affect token aggregation.
 
-`GET /v1/runs/{id}/usage` and `GET /v1/usage` are the current administrator usage views.
+`GET /v1/runs/{id}/usage` and `GET /v1/gateway/usage` are the current administrator usage views.
 They report admitted calls, observed input/output tokens and unknown-usage counts without
 monetary fields. The tenant view adds run counts, provider/model groups and an explicit
 half-open time window. New calls need current fenced authority, not a budget or price
@@ -556,13 +556,13 @@ the same reason policy registration does; reading is not the governed editing th
 ### Credentials — admin only
 
 ```http
-POST   /v1/credentials
+POST   /v1/gateway/credentials
 { "name": "github-app", "kind": "oauth2", "flow": "on_behalf_of_token_exchange",
   "egress_host": "api.github.com", "holder_principal_id": "pr_1" }   → 201
 
-GET    /v1/credentials
-GET    /v1/credentials/{id}
-POST   /v1/credentials/{id}/revoke   → 200, revoked_at set
+GET    /v1/gateway/credentials
+GET    /v1/gateway/credentials/{id}
+POST   /v1/gateway/credentials/{id}/revoke   → 200, revoked_at set
 ```
 
 **No route returns `secret_ref`, `material_ref`, or any placeholder value**, in any
@@ -769,8 +769,8 @@ GET /v1/teams/{id}/members
 GET /v1/knowledge-layers
 GET /v1/knowledge-packages
 GET /v1/skills
-GET /v1/mcp-servers
-GET /v1/usage
+GET /v1/gateway/mcp-servers
+GET /v1/gateway/usage
 ```
 
 Team and membership reads apply current human membership scope; an ungranted team
@@ -804,11 +804,12 @@ run before loading a private visual. An empty list is an array, never `null`.
 ### Connections, people and tenant administration
 
 ```http
-GET /v1/connections
-GET /v1/connections/setup
-POST /v1/connections
-POST /v1/connections/{id}/test
-POST /v1/connections/{id}/rotate
+GET /v1/gateway                      → the tenant's AI Gateway at a glance (#218)
+GET /v1/gateway/connections
+GET /v1/gateway/connections/setup
+POST /v1/gateway/connections
+POST /v1/gateway/connections/{id}/test
+POST /v1/gateway/connections/{id}/rotate
 GET /v1/admin-events
 GET /v1/principals
 POST /v1/principals/{id}/revoke
@@ -889,9 +890,9 @@ establish a human login, link an Ory identity, or grant team membership.
 
 ```http
 POST /v1/agents/{id}/skills
-POST /v1/mcp-servers
-POST /v1/mcp-servers/{id}/revoke
-POST /v1/mcp-servers/{id}/drift
+POST /v1/gateway/mcp-servers
+POST /v1/gateway/mcp-servers/{id}/revoke
+POST /v1/gateway/mcp-servers/{id}/drift
 ```
 
 Admission is not activation. A registered server or skill becomes executable only

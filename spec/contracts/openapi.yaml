@@ -30,8 +30,11 @@ tags:
     description: admin only
   - name: knowledge
   - name: tasks
-  - name: credentials
-    description: admin only
+  - name: gateway
+    description: |
+      The tenant's AI Gateway: everything Phoenix connects to and the only holder of warehouse and
+      provider credentials. Tenant administrators only; platform operators have no tenant gateway
+      visibility (#218).
 components:
   securitySchemes:
     orySession:
@@ -1014,6 +1017,42 @@ components:
       properties:
         expected_generation: { type: integer, format: int64, minimum: 0, maximum: 9007199254740991 }
         reason: { type: string, minLength: 1, maxLength: 2000 }
+    GatewayOverview:
+      type: object
+      additionalProperties: false
+      required: [credential_storage, model_route, connections, mcp_servers, usage]
+      description: |
+        One read of the tenant's AI Gateway. Every field describes state Phoenix holds; nothing
+        here is a probe result from this request, and nothing here can carry a secret.
+      properties:
+        credential_storage: { $ref: '#/components/schemas/ConnectionSetup' }
+        model_route:
+          type: object
+          additionalProperties: false
+          required: [provider, model, credential_ref, credential_resolves]
+          properties:
+            provider: { type: string }
+            model: { type: string }
+            credential_ref: { type: string, description: where the provider credential lives. Never the secret; empty when no route is configured. }
+            credential_resolves: { type: boolean, description: whether that reference currently resolves in the platform secret store. }
+        connections:
+          type: object
+          additionalProperties: false
+          required: [total, working, failed, untested]
+          properties:
+            total: { type: integer, minimum: 0 }
+            working: { type: integer, minimum: 0 }
+            failed: { type: integer, minimum: 0 }
+            untested: { type: integer, minimum: 0 }
+            last_success_at: { type: string, format: date-time, nullable: true }
+        mcp_servers:
+          type: object
+          additionalProperties: false
+          required: [admitted, revoked]
+          properties:
+            admitted: { type: integer, minimum: 0 }
+            revoked: { type: integer, minimum: 0 }
+        usage: { $ref: '#/components/schemas/TenantTokenUsage' }
     ConnectionSetup:
       type: object
       additionalProperties: false
@@ -8165,8 +8204,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  /v1/usage:
+  /v1/gateway/usage:
     get:
+      tags: [gateway]
       operationId: getTenantUsage
       security:
       - adminToken: []
@@ -9215,9 +9255,40 @@ paths:
                       The rendered report. Carries the trust badge before any number, its
                       lineage, and a staleness banner when the refresh was missed.
         '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
-  /v1/connections:
+  /v1/gateway:
     get:
-      tags: [connections]
+      tags: [gateway]
+      operationId: getGateway
+      summary: The tenant's AI Gateway at a glance
+      security: [{adminToken: []}, {orySession: []}]
+      x-phoenix-authority: tenant-admin
+      description: |
+        What Phoenix connects to for this tenant and whether it works: credential storage
+        readiness, the configured model route and whether its credential reference resolves,
+        data connections with their last successful test, admitted MCP servers and token
+        usage for the window. Read-only. Makes no provider requests and, like every gateway
+        route, returns no secret material. Added 2026-09-16 (#218).
+      parameters:
+      - name: since
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: until
+        in: query
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: The current gateway state
+          content: { application/json: { schema: { $ref: '#/components/schemas/GatewayOverview' } } }
+        '403':
+          description: Current tenant administrator required
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  /v1/gateway/connections:
+    get:
+      tags: [gateway]
       operationId: listConnections
       description: |
         The customer systems a team can reach. Screens O2 and G9. Added 2026-09-04.
@@ -9241,7 +9312,7 @@ paths:
                     type: array
                     items: { $ref: '#/components/schemas/Connection' }
     post:
-      tags: [connections]
+      tags: [gateway]
       operationId: createConnection
       security: [{orySession: []}]
       description: |
@@ -9273,9 +9344,9 @@ paths:
         '503':
           description: Connector unavailable; nothing saved
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
-  /v1/connections/setup:
+  /v1/gateway/connections/setup:
     get:
-      tags: [connections]
+      tags: [gateway]
       operationId: getConnectionSetup
       security: [{orySession: []}]
       description: |
@@ -9290,9 +9361,9 @@ paths:
         '403':
           description: Current signed-in tenant administrator required
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
-  /v1/connections/{id}/test:
+  /v1/gateway/connections/{id}/test:
     post:
-      tags: [connections]
+      tags: [gateway]
       operationId: testConnection
       security: [{adminToken: []}, {orySession: []}]
       description: |
@@ -9319,9 +9390,9 @@ paths:
             `state: failed` -- that would blame the customer's warehouse for our own
             missing component, and somebody would go and debug their firewall.
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
-  /v1/connections/{id}/rotate:
+  /v1/gateway/connections/{id}/rotate:
     post:
-      tags: [connections]
+      tags: [gateway]
       operationId: rotateConnectionCredential
       security: [{adminToken: []}, {orySession: []}]
       description: |
@@ -11068,9 +11139,9 @@ paths:
         '422':
           description: no such skill in this agent's resolved knowledge
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
-  /v1/mcp-servers:
+  /v1/gateway/mcp-servers:
     get:
-      tags: [connections]
+      tags: [gateway]
       operationId: listMcpServers
       description: |
         Every MCP endpoint this customer has admitted. Added 2026-09-05.
@@ -11091,7 +11162,7 @@ paths:
                     type: array
                     items: { $ref: '#/components/schemas/McpServer' }
     post:
-      tags: [connections]
+      tags: [gateway]
       operationId: admitMcpServer
       security: [{adminToken: []}, {orySession: []}]
       description: |
@@ -11155,9 +11226,9 @@ paths:
             Refused: a blocked host, an endpoint already admitted, or a catalogue with no
             tools. The reason names which.
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
-  /v1/mcp-servers/{id}/revoke:
+  /v1/gateway/mcp-servers/{id}/revoke:
     post:
-      tags: [connections]
+      tags: [gateway]
       operationId: revokeMcpServer
       security: [{adminToken: []}, {orySession: []}]
       parameters: [{ $ref: '#/components/parameters/RunId' }]
@@ -11170,9 +11241,9 @@ paths:
           description: revoked
           content: { application/json: { schema: { $ref: '#/components/schemas/McpServer' } } }
         '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
-  /v1/mcp-servers/{id}/drift:
+  /v1/gateway/mcp-servers/{id}/drift:
     post:
-      tags: [connections]
+      tags: [gateway]
       operationId: checkMcpDrift
       security: [{adminToken: []}, {orySession: []}]
       parameters: [{ $ref: '#/components/parameters/RunId' }]
@@ -11441,9 +11512,9 @@ paths:
                         outcome:    { type: string }
                         run_id:     { type: string }
         '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
-  /v1/credentials:
+  /v1/gateway/credentials:
     post:
-      tags: [credentials]
+      tags: [gateway]
       operationId: createCredential
       security: [{adminToken: []}, {orySession: []}]
       description: |
@@ -11466,7 +11537,7 @@ paths:
           description: '`credential_targets_control_plane`'
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     get:
-      tags: [credentials]
+      tags: [gateway]
       operationId: listCredentials
       security: [{adminToken: []}, {orySession: []}]
       responses:
@@ -11482,9 +11553,9 @@ paths:
                     type: array
                     items: { $ref: '#/components/schemas/Credential' }
         '403': { $ref: '#/components/responses/Forbidden' }
-  /v1/credentials/{id}:
+  /v1/gateway/credentials/{id}:
     get:
-      tags: [credentials]
+      tags: [gateway]
       operationId: getCredential
       security: [{adminToken: []}, {orySession: []}]
       parameters: [{ $ref: '#/components/parameters/RunId' }]
@@ -11494,9 +11565,9 @@ paths:
           content: { application/json: { schema: { $ref: '#/components/schemas/Credential' } } }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFoundOrOtherTenant' }
-  /v1/credentials/{id}/revoke:
+  /v1/gateway/credentials/{id}/revoke:
     post:
-      tags: [credentials]
+      tags: [gateway]
       operationId: revokeCredential
       security: [{adminToken: []}, {orySession: []}]
       description: |

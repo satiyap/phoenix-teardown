@@ -542,6 +542,6 @@ access controls are independent of usage measurement.
 New token-only model receipts carry `usage_mode: tokens`; completeness does not depend on a
 dollar amount. Legacy run usage uses `unpriced_reason: not_collected`, without a price
 snapshot or amount. Historical monetary records remain immutable and their old read APIs
-are deprecated. Active usage views use `GET /v1/usage` and `GET /v1/runs/{id}/usage`, which
+are deprecated. Active usage views use `GET /v1/gateway/usage` and `GET /v1/runs/{id}/usage`, which
 return only input/output tokens, call counts and unknown-usage counts, with tenant/model
 breakdowns and an explicit time window. Currency differences cannot block token reporting.
