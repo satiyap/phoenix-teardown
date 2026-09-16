@@ -1254,7 +1254,7 @@ components:
           allOf:
             - {$ref: '#/components/schemas/AnalyticsTeamDefaultsRecord'}
         can_edit: {type: boolean}
-        steward_policy: {type: string, enum: [tenant_admin_default, team_stewards]}
+        steward_policy: {type: string, enum: [tenant_admin_default, team_stewards, tenant_stewards, tenant_admin]}
       x-go-type: analytics.TeamDefaultsView
       x-go-type-import: {name: analytics, path: github.com/satiyap/phoenix/internal/analytics}
     PersonalAnalyticsPreferences:
@@ -3068,6 +3068,8 @@ components:
           enum:
           - tenant_admin_default
           - team_stewards
+          - tenant_stewards
+          - tenant_admin
         evidence_max_age_seconds:
           type: integer
           format: int64
@@ -3103,6 +3105,8 @@ components:
           enum:
           - tenant_admin_default
           - team_stewards
+          - tenant_stewards
+          - tenant_admin
           - original_reviewer
         reason:
           type: string
@@ -3269,6 +3273,8 @@ components:
           enum:
           - tenant_admin_default
           - team_stewards
+          - tenant_stewards
+          - tenant_admin
         current_method:
           type: boolean
         can_request:
@@ -3927,6 +3933,8 @@ components:
           enum:
           - tenant_admin_default
           - team_stewards
+          - tenant_stewards
+          - tenant_admin
       x-go-type: knowledge.MetricRecord
       x-go-type-import:
         path: github.com/satiyap/phoenix/internal/knowledge
@@ -4972,6 +4980,8 @@ components:
           enum:
           - tenant_admin_default
           - team_stewards
+          - tenant_stewards
+          - tenant_admin
         digest:
           type: string
           pattern: ^[0-9a-f]{64}$
@@ -9465,6 +9475,7 @@ paths:
                             A credential is never an identity. A principal is who someone
                             IS; a credential is material they present.
                         display_name: { type: string }
+                        tenant_role: {type: string, enum: [member, steward, admin], description: Present only for an enabled human membership.}
                         revoked_at:   { type: string, format: date-time, nullable: true }
                         revocation_reason:
                           type: string
@@ -9475,6 +9486,30 @@ paths:
                             The reason carries a rule rather than a note: `compromised` is
                             not restorable, because the answer to a disclosed credential is
                             a new identity rather than the old one switched back on.
+  /v1/principals/{id}/role:
+    put:
+      operationId: setTenantRole
+      summary: Assign an enrolled person's tenant role
+      description: Current tenant administrators only. Steward includes member capabilities and tenant-wide review authority subject to current source access. Existing team roles are never promoted implicitly. Tenant administrators include member and steward capabilities. Preserve the last active administrator and reviewer, with an atomic audit event.
+      security: [{orySession: []}]
+      x-phoenix-authority: tenant-admin
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [role]
+              properties:
+                role: {type: string, enum: [member, steward, admin]}
+      responses:
+        '204': {description: Role assigned or already current}
+        '403': {description: Current tenant administrator required}
+        '404': {description: Enrolled person unavailable in this tenant}
+        '409': {description: Last administrator or reviewer cannot be removed}
+        '422': {description: Invalid role}
   /v1/principals/{id}/revoke:
     post:
       tags: [identity]
@@ -10003,8 +10038,8 @@ paths:
   /v1/teams:
     post:
       operationId: createTeam
-      summary: Create a team with its first steward
-      description: Requires a current Ory tenant administrator. Creates the team, initial steward grant, and attributable audit event atomically; no customer IdP is required.
+      summary: Create a team
+      description: Requires a current Ory tenant administrator. Creates the team, initial membership and attributable audit event atomically. Stewardship is a tenant role; team creation cannot grant it.
       security: [{ orySession: [] }]
       x-phoenix-authority: tenant-admin
       requestBody:
@@ -10014,20 +10049,20 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [slug, display_name, steward_principal_id, reason]
+              required: [slug, display_name, reason]
               properties:
                 slug: {type: string, minLength: 1, maxLength: 80, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'}
                 display_name: {type: string, minLength: 1, maxLength: 200}
-                steward_principal_id: {type: string, minLength: 1, maxLength: 200}
+                steward_principal_id: {type: string, minLength: 1, maxLength: 200, deprecated: true, description: Legacy input selecting the initial member only. Omit to use the creating administrator. This never grants stewardship.}
                 reason: {type: string, minLength: 1, maxLength: 2000}
       responses:
         '201':
-          description: Team and initial steward created
+          description: Team and initial membership created
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Team'}
         '403': {description: Current Ory tenant administrator required}
-        '404': {description: Initial steward unavailable in this tenant and realm}
+        '404': {description: Initial member unavailable in this tenant and realm}
         '409': {description: Team key already exists}
         '422': {description: Invalid team or audit reason}
     get:

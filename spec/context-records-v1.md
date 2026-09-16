@@ -193,7 +193,7 @@ Candidates preserve their producing artifact and evidence. Imported `verified`
 signals are external assertions. Decisions are immutable `approved` or `rejected`,
 one terminal decision per exact candidate version/digest, with a nonempty reason
 of at most 2,000 UTF-8 bytes so it can project into the existing metric review.
-Decision submission checks current team stewardship and the latest proposed version.
+Decision submission checks current tenant-steward or tenant-administrator authority and the latest proposed version.
 A new unreviewed candidate does not replace an already approved version. Deferral,
 information requests and corrective UI workflows remain #129 work; correction can
 create a new candidate version without erasing the previous decision.
@@ -356,7 +356,7 @@ fit one bounded declaration. A complete declaration requires at least one origin
 every declaration requires at least one currently readable matched evidence record.
 Unknown lineage remains incomplete; withdrawal is an explicit new revision.
 
-Current source-team stewards, with the existing tenant-admin default until configured,
+Current tenant stewards and administrators with source-team access,
 review declarations. Both read and write require current source/table authority and
 all cited context evidence. The exact configured project/dataset/table must match.
 An owner is explicitly assigned to an active local enrolled human and gains no new

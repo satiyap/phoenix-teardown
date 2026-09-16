@@ -373,8 +373,7 @@ These settings require a current enrolled human, without requiring an execution 
 Personal preferences are scoped to the session tenant/principal and contain a nullable personal
 default team, chart/table view and accessible palette. A selected team must currently be readable;
 it grants no membership or source access. Team defaults contain a reviewed default metric, optional
-default breakdown, governed timezone and display defaults. Current team stewards edit them, with
-tenant-admin stewardship only until explicit stewards are configured. Readers receive current
+default breakdown, governed timezone and display defaults. Tenant-wide stewards and tenant administrators edit them with current team/source access. Readers receive current
 editing eligibility separately. A team profile cannot change the metric's governed timezone or
 invent supported dimensions. The demo imposes no additional team segment restriction.
 
@@ -718,6 +717,9 @@ A machine `admin` credential is not a substitute. Actor tenant, realm and
 principal come from the authenticated session, never from request fields.
 
 ```
+PUT /v1/principals/{id}/role
+  { "role": "member|steward|admin" }
+  -> 204
 POST /v1/teams
   { "slug": "delivery", "display_name": "Delivery", "steward_principal_id": "pri_...", "reason": "..." }
   -> 201, Team
@@ -729,19 +731,21 @@ POST /v1/teams/{id}/members/{principal_id}/remove
   -> 204
 ```
 
-Creation requires an active Ory-enrolled human in the same tenant and realm as
-initial steward. The lowercase, hyphen-separated key is immutable. Membership
+Creation initially enrolls the creating administrator as a member. The deprecated optional
+`steward_principal_id` chooses an initial member, without granting stewardship. The lowercase, hyphen-separated key is immutable. Membership
 grants accept only `member` or `steward`, never tenant administration or a new
 historical `owner` grant. Invite and enroll an unavailable person first.
 
 Each effective change commits with an attributed administrator audit event.
 Repeated identical membership grants and already-absent removals are no-ops,
-not duplicate audit events. Removing or demoting a steward requires another
-active enrolled human steward; concurrent requests must preserve that invariant.
+not duplicate audit events. Legacy team-steward values remain readable and do not
+grant tenant review authority. Tenant roles are assigned through PUT /v1/principals/{id}/role
+with member, steward or admin; only current human tenant administrators may assign them.
+The last active tenant administrator cannot be demoted. Changes and audit commit together.
 Archived teams cannot receive new or changed membership grants.
 
 Refusals distinguish `403` authority failure, `404` tenant-scoped unavailable
-team or human, `409` immutable-key/last-steward/archive conflict, and `422` invalid
+team or human, `409` immutable-key/archive conflict, and `422` invalid
 input. Storage and audit failures fail closed. Team removal withdraws only that
 team's access on subsequent request/stream checks; it does not log the person out
 of Ory, remove other memberships, or erase historical actor identity. Account-wide
@@ -1002,7 +1006,7 @@ analytics context only. Existing workflow read/artifact/cancel routes provide
 execution progress. Upload, reading and review do not require execution readiness.
 
 Candidate decisions name an exact version and digest and require current steward
-authority. Tenant administrators are the default stewards until explicit assignment.
+authority. Tenant administrators retain steward authority after assigning tenant-wide stewards.
 Missing activation facts and invalid base calculations block approval. Imported
 sign-offs, client-supplied actors and unknown/duplicate JSON fields cannot authorize
 anything. A decision is distinct from release publication.
@@ -1069,7 +1073,7 @@ and table, plus optional nonnegative revision (zero/latest by default). PUT take
 query parameters and uses an exact source body, reason and expected_revision. Unknown,
 duplicate or malformed query parameters are refused. Both require an enrolled human
 and current source/table/evidence access and return no-store. PUT additionally requires
-current team stewardship, with the existing administrator-default policy. A current
+current tenant-steward or tenant-administrator authority. A current
 read with no declaration returns record:null/current:false; a missing explicit revision
 is a refusal. This API performs no external query, grants or automatic origin discovery.
 

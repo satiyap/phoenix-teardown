@@ -45,9 +45,8 @@ an operator may name an organization other than their own. An invitee is not yet
 so the organization an offer belongs to is read from the offer rather than from the realm,
 and a digest issued in one realm is not found in another.
 
-Organization-scoped operations require an organization. An account with an operator grant
-and no membership is refused them with its own code rather than answered for an empty
-tenant, and reaches only the operations declared as operator or account surfaces.
+Organization-scoped operations require an organization. An account with an operator grant is restricted to declared platform/operator and account
+surfaces even if it also has a tenant membership. It cannot enter Ask or tenant analytics.
 
 Administering an organization never confers operator authority, including in a realm that
 serves the operator's own organization: only the bootstrap and grant commands write a
@@ -69,7 +68,10 @@ the second factor, and it writes an explicit audited grant in the same transacti
 membership. A redeemed offer replayed returns a receipt and grants nothing, including after
 the grant it created has been revoked.
 
-A member receives the existing own-run capability class. A tenant administrator
+A member receives the existing own-run capability class. Tenant-wide stewards retain
+member capabilities and additionally review analyses under current source/team access.
+Tenant administrators inherit all member and steward capabilities regardless of explicit
+steward assignments. Existing team grants are not promoted automatically. A tenant administrator
 receives administrator capabilities only after email verification and aal2. Global
 tenant listing additionally requires an explicit, live platform-operator grant.
 Tenant administrators cannot create that grant. Fine-grained team membership remains
