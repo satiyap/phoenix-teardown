@@ -1093,6 +1093,159 @@ components:
 
             It is stored and was previously unreadable through the API, so the only way to
             find out why a connection failed was to query the database.
+    PlatformDependency:
+      type: object
+      required: [name, state, detail, checked_at]
+      properties:
+        name: { type: string }
+        state: { type: string }
+        detail: { type: string }
+        checked_at: { type: string, format: date-time }
+    PlatformAttention:
+      type: object
+      required: [tenant_id, slug, customer, kind, detail]
+      properties:
+        tenant_id: { type: integer, format: int64 }
+        slug: { type: string }
+        customer: { type: string }
+        kind: { type: string }
+        detail: { type: string }
+    UsageCount:
+      type: object
+      required: [key, count]
+      properties:
+        key: { type: string }
+        count: { type: integer, format: int64 }
+    CustomerUsage:
+      type: object
+      required: [tenant_id, slug, customer, questions, runs, usage, by_origin, by_team, by_outcome, questions_by_day]
+      properties:
+        tenant_id: { type: integer, format: int64 }
+        slug: { type: string }
+        customer: { type: string }
+        questions: { type: integer, format: int64 }
+        runs: { type: integer, format: int64 }
+        last_activity: { type: string, format: date-time }
+        usage: { $ref: '#/components/schemas/TenantTokenUsage' }
+        by_origin: { type: array, items: { $ref: '#/components/schemas/UsageCount' } }
+        by_team: { type: array, items: { $ref: '#/components/schemas/UsageCount' } }
+        by_outcome: { type: array, items: { $ref: '#/components/schemas/UsageCount' } }
+        questions_by_day: { type: array, items: { $ref: '#/components/schemas/UsageCount' } }
+    CustomerPerson:
+      type: object
+      required: [principal_id, name, role, teams, member_since, access, enrollment, sign_in_history]
+      properties:
+        principal_id: { type: string }
+        name: { type: string }
+        role: { type: string }
+        teams: { type: array, items: { type: string } }
+        member_since: { type: string, format: date-time }
+        access: { type: string }
+        enrollment: { type: string }
+        sign_in_history: { type: string }
+        last_sign_in: { type: string, format: date-time }
+        assurance: { type: string }
+    CustomerSignInEvent:
+      type: object
+      required: [id, principal_id, person, at, event, method, assurance, device, actor]
+      properties:
+        id: { type: string }
+        principal_id: { type: string }
+        person: { type: string }
+        at: { type: string, format: date-time }
+        event: { type: string }
+        method: { type: string }
+        assurance: { type: string }
+        device: { type: string }
+        actor: { type: string }
+    PlatformOperator:
+      type: object
+      required: [id, name, granted_at, granted_through, state, can_revoke]
+      properties:
+        last_sign_in: { type: string, format: date-time }
+        id: { type: string }
+        name: { type: string }
+        granted_at: { type: string, format: date-time }
+        granted_through: { type: string }
+        state: { type: string, enum: [active, disabled, revoked] }
+        can_revoke: { type: boolean }
+        revoked_at: { type: string, format: date-time }
+        revoked_by: { type: string }
+        reason: { type: string }
+    PlatformInvitation:
+      type: object
+      required: [invitation_id, tenant_id, customer, realm_id, email, role, purpose, state, delivery, attempts, created_at, expires_at, invited_by]
+      properties:
+        invitation_id: { type: string }
+        tenant_id: { type: integer, format: int64 }
+        customer: { type: string }
+        realm_id: { type: string }
+        email: { type: string }
+        role: { type: string }
+        purpose: { type: string }
+        state: { type: string }
+        delivery: { type: string }
+        attempts: { type: integer }
+        detail: { type: string }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        invited_by: { type: string }
+    PlatformAuditEvent:
+      type: object
+      required: [id, at, actor, action, tenant_id, customer, target_kind, target_id, source, customer_visible, detail]
+      properties:
+        id: { type: string }
+        at: { type: string, format: date-time }
+        actor: { type: string }
+        action: { type: string }
+        tenant_id: { type: integer, format: int64 }
+        customer: { type: string }
+        target_kind: { type: string }
+        target_id: { type: string }
+        source: { type: string, enum: [web, deployment, not_recorded] }
+        customer_visible: { type: boolean }
+        detail: { type: object, additionalProperties: true }
+    CustomerProvisionRequest:
+      type: object
+      additionalProperties: false
+      required: [name, slug, region, profile, reason, request_id]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        slug: { type: string, pattern: '^[a-z0-9][a-z0-9-]{0,62}$' }
+        region: { type: string, minLength: 1, maxLength: 100 }
+        profile: { type: string, enum: [control-plane] }
+        reason: { type: string, minLength: 1, maxLength: 2000 }
+        request_id: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$' }
+    CustomerProvisionResult:
+      type: object
+      required: [tenant_id, slug, name, region, profile, request_id, sign_in_origin, ready, state, steps]
+      properties:
+        tenant_id: { type: integer, format: int64 }
+        slug: { type: string }
+        name: { type: string }
+        region: { type: string }
+        profile: { type: string }
+        request_id: { type: string }
+        sign_in_origin: { type: string }
+        ready: { type: boolean }
+        state: { type: string }
+        steps:
+          type: array
+          items:
+            type: object
+            required: [step, state]
+            properties:
+              step: { type: string }
+              state: { type: string }
+    FirstAdministrator:
+      type: object
+      required: [state, delivery, attempts]
+      properties:
+        state: { type: string, enum: [not_invited, pending, accepted, expired, withdrawn] }
+        email: { type: string }
+        delivery: { type: string }
+        attempts: { type: integer }
+        detail: { type: string }
     Tenant:
       type: object
       required: [tenant_id, slug, display_name, region, state]
@@ -1101,6 +1254,7 @@ components:
         threads and renaming it breaks links and audit trails; a region decides where the
         data plane runs and moving it is a migration.
       properties:
+        first_administrator: { $ref: '#/components/schemas/FirstAdministrator' }
         tenant_id:    { type: integer, format: int64 }
         slug:         { type: string }
         display_name: { type: string }
@@ -9757,7 +9911,338 @@ paths:
                             and the second is the one that gets acted on.
                         describe:    { type: string }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /v1/platform/overview:
+    get:
+      tags: [tenants]
+      operationId: getPlatformOverview
+      security: [{ orySession: [] }]
+      x-phoenix-authority: platform-operator
+      responses:
+        '200':
+          description: Last thirty days of token-only platform activity and current attention conditions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [since, until, states, questions, input_tokens, output_tokens, unknown_usage_calls, people_signed_in, attention, questions_by_day, recent_audit]
+                properties:
+                  since: { type: string, format: date-time }
+                  until: { type: string, format: date-time }
+                  states: { type: array, items: { $ref: '#/components/schemas/UsageCount' } }
+                  questions: { type: integer, format: int64 }
+                  input_tokens: { type: integer, format: int64 }
+                  output_tokens: { type: integer, format: int64 }
+                  unknown_usage_calls: { type: integer, format: int64 }
+                  people_signed_in: { type: integer }
+                  attention: { type: array, items: { $ref: '#/components/schemas/PlatformAttention' } }
+                  questions_by_day: { type: array, items: { $ref: '#/components/schemas/UsageCount' } }
+                  recent_audit: { type: array, items: { $ref: '#/components/schemas/PlatformAuditEvent' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /v1/platform/status:
+    get:
+      tags: [tenants]
+      operationId: getPlatformStatus
+      security: [{ orySession: [] }]
+      x-phoenix-authority: platform-operator
+      responses:
+        '200':
+          description: Read-only live dependency observations; checks send no invitation mail
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [contract, build, schema_applied, schema_expected, dependencies, realms]
+                properties:
+                  contract: { type: string }
+                  build: { type: string }
+                  schema_applied: { type: integer }
+                  schema_expected: { type: integer }
+                  dependencies: { type: array, items: { $ref: '#/components/schemas/PlatformDependency' } }
+                  realms:
+                    type: array
+                    items:
+                      type: object
+                      required: [origin, enabled, organizations, state]
+                      properties:
+                        origin: { type: string }
+                        enabled: { type: boolean }
+                        organizations: { type: integer }
+                        state: { type: string }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /v1/tenants/{id}/lifecycle:
+    get:
+      tags: [tenants]
+      operationId: getCustomerLifecycle
+      security: [{ orySession: [] }]
+      x-phoenix-authority: operator-or-own-tenant-admin
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Recorded lifecycle and provisioning facts, with no lifecycle mutation operations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tenant, steps, history]
+                properties:
+                  tenant: { $ref: '#/components/schemas/Tenant' }
+                  steps:
+                    type: array
+                    items:
+                      type: object
+                      required: [step, state, attempts]
+                      properties:
+                        step: { type: string }
+                        state: { type: string }
+                        detail: { type: string }
+                        attempts: { type: integer }
+                        started_at: { type: string, format: date-time }
+                        completed_at: { type: string, format: date-time }
+                  history: { type: array, items: { $ref: '#/components/schemas/PlatformAuditEvent' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /v1/platform/usage:
+    get:
+      tags: [tenants]
+      operationId: getPlatformUsage
+      security: [{ orySession: [] }]
+      x-phoenix-authority: platform-operator
+      parameters:
+        - { name: since, in: query, schema: { type: string, format: date-time } }
+        - { name: until, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Observed tokens and run/question counts in the half-open time window; no content or monetary values
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, since, until]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/CustomerUsage' } }
+                  since: { type: string, format: date-time }
+                  until: { type: string, format: date-time }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /v1/tenants/{id}/usage:
+    get:
+      tags: [tenants]
+      operationId: getCustomerUsage
+      security: [{ orySession: [] }]
+      x-phoenix-authority: operator-or-own-tenant-admin
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: since, in: query, schema: { type: string, format: date-time } }
+        - { name: until, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Observed tokens and run/question counts in the half-open time window; no content or monetary values
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerUsage'
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /v1/tenants/{id}/people:
+    get:
+      tags: [tenants]
+      operationId: listCustomerPeople
+      security: [{ orySession: [] }]
+      x-phoenix-authority: operator-or-own-tenant-admin
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Customer membership and recorded sign-in observations; no earlier history is inferred
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, events, recording_started, signed_in_7_days, no_recorded_sign_in, sessions_ended]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/CustomerPerson' } }
+                  events: { type: array, items: { $ref: '#/components/schemas/CustomerSignInEvent' } }
+                  recording_started: { type: string, format: date-time }
+                  signed_in_7_days: { type: integer }
+                  no_recorded_sign_in: { type: integer }
+                  sessions_ended: { type: integer }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /v1/platform/invitations:
+    get:
+      tags: [tenants]
+      operationId: listPlatformInvitations
+      security: [{ orySession: [] }]
+      x-phoenix-authority: platform-operator
+      parameters:
+        - { name: customer, in: query, schema: { type: integer, format: int64, minimum: 1 } }
+        - { name: state, in: query, schema: { type: string, enum: [pending, accepted, withdrawn, expired] } }
+        - { name: delivery, in: query, schema: { type: string, enum: [not_attempted, pending, delivered, failed, not_delivered] } }
+        - { name: purpose, in: query, schema: { type: string, enum: [first_admin, tenant_invite, operator] } }
+        - { name: cursor, in: query, schema: { type: string, maxLength: 1000 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: Enrollment and delivery records without invitation secrets
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/PlatformInvitation' } }
+                  next_cursor: { type: string }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /v1/tenants/{id}/invitations:
+    get:
+      tags: [tenants]
+      operationId: listCustomerInvitations
+      security: [{ orySession: [] }]
+      x-phoenix-authority: operator-or-own-tenant-admin
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: state, in: query, schema: { type: string, enum: [pending, accepted, withdrawn, expired] } }
+        - { name: delivery, in: query, schema: { type: string, enum: [not_attempted, pending, delivered, failed, not_delivered] } }
+        - { name: purpose, in: query, schema: { type: string, enum: [first_admin, tenant_invite, operator] } }
+        - { name: cursor, in: query, schema: { type: string, maxLength: 1000 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: Enrollment and delivery records without invitation secrets
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/PlatformInvitation' } }
+                  next_cursor: { type: string }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /v1/platform/operators:
+    get:
+      tags: [tenants]
+      operationId: listPlatformOperators
+      security: [{ orySession: [] }]
+      x-phoenix-authority: platform-operator
+      responses:
+        '200':
+          description: Operator grants, including revoked grants, and pending operator invitations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, invitations]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/PlatformOperator' } }
+                  invitations: { type: array, items: { $ref: '#/components/schemas/PlatformInvitation' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /v1/platform/operators/{id}/revoke:
+    post:
+      tags: [tenants]
+      operationId: revokePlatformOperator
+      security: [{ orySession: [] }]
+      x-phoenix-authority: platform-operator
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, maxLength: 1000 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 2000 }
+      responses:
+        '200':
+          description: Grant revoked; workspace membership unchanged
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, state]
+                properties:
+                  id: { type: string }
+                  state: { type: string, enum: [revoked] }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Self-revocation or last live grant refused
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /v1/platform/audit:
+    get:
+      tags: [tenants]
+      operationId: listPlatformAudit
+      security: [{ orySession: [] }]
+      x-phoenix-authority: platform-operator
+      description: Paged platform operations across customers, including enrollment and bootstrap event records. Does not disclose customer analytical content or gateway configuration.
+      parameters:
+        - { name: actor, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: customer, in: query, schema: { type: integer, format: int64, minimum: 1 } }
+        - { name: action, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: since, in: query, schema: { type: string, format: date-time } }
+        - { name: until, in: query, schema: { type: string, format: date-time } }
+        - { name: cursor, in: query, schema: { type: string, maxLength: 1000 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: Platform operations, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/PlatformAuditEvent' } }
+                  next_cursor: { type: string }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /v1/tenants/plan:
+    post:
+      tags: [tenants]
+      operationId: planCustomer
+      security: [{ orySession: [] }]
+      x-phoenix-authority: platform-operator
+      description: Read-only preview. The server assigns a stable customer ID from the request ID and uses the operator account realm; no realm registry changes are accepted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CustomerProvisionRequest' }
+      responses:
+        '200':
+          description: Current customer provisioning facts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomerProvisionResult' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Shared sign-in topology or immutable request conflict
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /v1/tenants:
+    post:
+      tags: [tenants]
+      operationId: createCustomer
+      security: [{ orySession: [] }]
+      x-phoenix-authority: platform-operator
+      description: Join the existing shared sign-in realm. Persist immutable request inputs before running the deployment provisioning workflow; retry with the same request ID and inputs after a partial failure.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CustomerProvisionRequest' }
+      responses:
+        '200':
+          description: Current customer provisioning facts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomerProvisionResult' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Shared sign-in topology or immutable request conflict
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
     get:
       tags: [tenants]
       operationId: listTenants
