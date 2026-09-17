@@ -1212,7 +1212,7 @@ components:
       properties:
         name: { type: string, minLength: 1, maxLength: 200 }
         slug: { type: string, pattern: '^[a-z0-9][a-z0-9-]{0,62}$' }
-        region: { type: string, minLength: 1, maxLength: 100 }
+        region: { type: string, enum: [home, ap-south-1], description: "Where Phoenix runs this customer: home is the home cluster, ap-south-1 the AWS host in Mumbai." }
         profile: { type: string, enum: [control-plane] }
         reason: { type: string, minLength: 1, maxLength: 2000 }
         request_id: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$' }
